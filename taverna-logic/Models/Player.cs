@@ -15,5 +15,5 @@ public class Player
     public Stack<CharacterCard> Discard { get; } = new(); // сброс
     public Stack<DrinkCard> DrinkMe { get; } = new();     // "Выпей меня!"
 
-    public bool IsOut => Gold <= 0 || Alcohol >= Fortitude;
+    public bool IsOut { get; set; } = false;
 }

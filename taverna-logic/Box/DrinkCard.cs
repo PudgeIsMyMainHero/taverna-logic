@@ -12,5 +12,6 @@ public class DrinkCard : Card
     public int Alcohol { get; init; }
     public int FortitudeChange { get; init; }
     public bool HasChaser { get; init; }
-    public bool IsEvent { get; init; }
+    public DrinkEvent Event { get; init; }
+    public bool IsEvent => Event != DrinkEvent.None;
 }

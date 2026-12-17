@@ -16,3 +16,4 @@ C:\University\taverna-logic\ConsoleTest\obj\Debug\net10.0\refint\ConsoleTest.dll
 C:\University\taverna-logic\ConsoleTest\obj\Debug\net10.0\ConsoleTest.pdb
 C:\University\taverna-logic\ConsoleTest\obj\Debug\net10.0\ConsoleTest.genruntimeconfig.cache
 C:\University\taverna-logic\ConsoleTest\obj\Debug\net10.0\ref\ConsoleTest.dll
+C:\University\taverna-logic\ConsoleTest\obj\Debug\net10.0\ConsoleTest.sourcelink.json

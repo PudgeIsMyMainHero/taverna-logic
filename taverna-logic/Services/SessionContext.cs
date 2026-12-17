@@ -19,4 +19,6 @@ public class SessionContext
     public Phase Phase { get; set; }           // этап хода
 
     public Player CurrentPlayer => Players[CurrentIndex];
+
+    public bool IsGameOver => Players.Count(p => !p.IsOut) <= 1;
 }

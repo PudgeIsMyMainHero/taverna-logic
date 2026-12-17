@@ -9,3 +9,4 @@ C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.dll
 C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\refint\taverna-logic.dll
 C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.pdb
 C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\ref\taverna-logic.dll
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.sourcelink.json

@@ -80,13 +80,13 @@ public static partial class DataSeed
         {
             Name = "Пьём по кругу!",
             Description = "Пьянка: раскрывается выпивка, и каждый игрок сразу получает эффект этой выпивки.",
-            Amount = 2, IsEvent = true, ImagePath = "card_13.jpg"
+            Amount = 2, Event = DrinkEvent.RoundForAll, ImagePath = "card_13.jpg"
         },
         new()
         {
             Name = "Кто больше выпьет!",
             Description = "Пьянка: все игроки раскрывают выпивку из колоды, у кого она самая крепкая, получает по 1 золотому от каждого другого игрока. При ничьей раскрытие повторяют.",
-            Amount = 2, IsEvent = true, ImagePath = "card_14.jpg"
+            Amount = 2, Event = DrinkEvent.DrinkingContest, ImagePath = "card_14.jpg"
         },
         new()
         {
@@ -116,7 +116,7 @@ public static partial class DataSeed
         {
             Name = "До дна!",
             Description = "Пьянка: каждый игрок берёт карту выпивки из своей стопки \"Выпей меня!\"",
-            IsEvent = true, ImagePath = "card_19.jpg"
+            Event = DrinkEvent.BottomsUp, ImagePath = "card_19.jpg"
         },
     };
 }
