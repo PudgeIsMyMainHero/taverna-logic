@@ -1,0 +1,11 @@
+C:\University\taverna-logic\taverna-logic\bin\Debug\net10.0\taverna-logic.deps.json
+C:\University\taverna-logic\taverna-logic\bin\Debug\net10.0\taverna-logic.dll
+C:\University\taverna-logic\taverna-logic\bin\Debug\net10.0\taverna-logic.pdb
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.GeneratedMSBuildEditorConfig.editorconfig
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.AssemblyInfoInputs.cache
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.AssemblyInfo.cs
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.csproj.CoreCompileInputs.cache
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.dll
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\refint\taverna-logic.dll
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\taverna-logic.pdb
+C:\University\taverna-logic\taverna-logic\obj\Debug\net10.0\ref\taverna-logic.dll
