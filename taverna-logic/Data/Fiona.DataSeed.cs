@@ -1,3 +1,6 @@
+using taverna_logic.Models;
+using taverna_logic.Services;
+
 namespace taverna_logic.Data;
 
 public static partial class DataSeed
@@ -11,6 +14,7 @@ public static partial class DataSeed
             Description = "Каждый другой игрок платит вам по 1 Золотому.",
             Owner = CharacterType.Fiona,
             CardType = CardType.Action,
+            Affects = Effect.Gold,
             ImagePath = "Fiona/card_06.jpg",
             Play = (ctx, me, target) =>
             {
@@ -26,6 +30,7 @@ public static partial class DataSeed
             CardType = CardType.Action,
             RequiresTarget = true,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Fiona/card_15.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 1)
         },
@@ -36,6 +41,7 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Fiona/card_18.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 3)
         },
@@ -47,6 +53,7 @@ public static partial class DataSeed
             CardType = CardType.Action,
             RequiresTarget = true,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Fiona/card_19.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -57,6 +64,7 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Fiona/card_20.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -67,6 +75,7 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Fiona/card_21.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 1)
         },
@@ -80,7 +89,7 @@ public static partial class DataSeed
             CardType = CardType.Always,
             RequiresTarget = true,
             ImagePath = "Fiona/card_12.jpg",
-            CanPlay = NotYet   // TODO: вскрытие выпивки
+            Play = (c, me, t) => ForceDrink(c, me, t)
         },
         new()
         {
@@ -98,6 +107,7 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Always,
             RequiresTarget = true,
+            Affects = Effect.Gold,
             ImagePath = "Fiona/card_23.jpg",
             Play = (ctx, me, target) => Pay(target!, 1)
         },
@@ -110,6 +120,7 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Action | CardType.Gambling,
             Amount = 6,
+            Role = GambleRole.Start,
             ImagePath = "Fiona/card_26.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -120,6 +131,7 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Gambling,
             Amount = 2,
+            Role = GambleRole.Raise,
             ImagePath = "Fiona/card_27.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -142,7 +154,8 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             ImagePath = "Fiona/card_01.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => Betting(c, me),
+            Play = (c, me, t) => FoldBet(c, me)
         },
         new()
         {
@@ -151,7 +164,8 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             ImagePath = "Fiona/card_05.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => Betting(c, me),
+            Play = (c, me, t) => FoldBet(c, me)
         },
         new()
         {
@@ -160,7 +174,8 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             ImagePath = "Fiona/card_02.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanTavernPay(c, me),
+            Play = (c, me, t) => TavernPay(c, me)
         },
         new()
         {
@@ -169,7 +184,8 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             ImagePath = "Fiona/card_04.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanTavernPay(c, me),
+            Play = (c, me, t) => TavernPay(c, me)
         },
         new()
         {
@@ -177,8 +193,10 @@ public static partial class DataSeed
             Description = "Сыграйте эту карту, когда другой игрок играет карту «обмана», чтобы отменить её и закончить раунд «Азарта».\nВы побеждаете в раунде «Азарта».\nВы не можете играть эту карту, если уже покинули раунд «Азарта». (Но можете играть её в ответ на карту, принуждающую вас покинуть раунд.)",
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
+            Role = GambleRole.EndsRound,
             ImagePath = "Fiona/card_03.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanCallCheat(c, me),
+            Play = (c, me, t) => CallCheat(c, me)
         },
         new()
         {
@@ -186,8 +204,10 @@ public static partial class DataSeed
             Description = "Сыграйте этой картой в любое время, чтобы закончить раунд «Азарта». Всё поставленное Золото отходит Трактиру.\nВы можете играть эту карту, даже если покинули раунд «Азарта». Вы не можете играть эту карту, когда раунд уже закончился, в ответ на карту повышения ставок или в ответ на карту, заканчивающую раунд.",
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
+            Role = GambleRole.EndsRound,
             ImagePath = "Fiona/card_22.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanTips(c, me),
+            Play = (c, me, t) => Tips(c, me)
         },
 
         // ===================== ИНОГДА: выпивка =====================
@@ -197,8 +217,10 @@ public static partial class DataSeed
             Description = "Добавьте Опьянение от выпитой вами Выпивки к Стойкости, а не к вашему Опьянению.\n(Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Fiona/card_07.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => Courage(c, me)
         },
         new()
         {
@@ -207,7 +229,8 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             ImagePath = "Fiona/card_09.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanDrinkMore(c, me),
+            Play = (c, me, t) => DrinkMore(c, me)
         },
         new()
         {
@@ -215,8 +238,10 @@ public static partial class DataSeed
             Description = "Игнорируйте карту Выпивки. (Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Fiona/card_11.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => IgnoreDrink(c, me)
         },
         new()
         {
@@ -224,8 +249,10 @@ public static partial class DataSeed
             Description = "Игнорируйте карту Выпивки.\n(Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Fiona/card_14.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => IgnoreDrink(c, me)
         },
         new()
         {
@@ -234,8 +261,10 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             RequiresTarget = true,
+            Affects = Effect.DrinkChange,
             ImagePath = "Fiona/card_13.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => SplitDrink(c, me, t)
         },
         new()
         {
@@ -244,7 +273,8 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             ImagePath = "Fiona/card_24.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelDrinkChange(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -253,8 +283,11 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             Amount = 2,
+            RequiresTarget = true,
+            CanTargetSelf = true,
             ImagePath = "Fiona/card_25.jpg",
-            CanPlay = NotYet   // TODO: заказ выпивки
+            CanPlay = (c, me) => CanOrderMore(c, me),
+            Play = (c, me, t) => OrderMore(c, me, t)
         },
 
         // ===================== ИНОГДА: защита и ответ =====================
@@ -265,7 +298,8 @@ public static partial class DataSeed
             Owner = CharacterType.Fiona,
             CardType = CardType.Sometimes,
             ImagePath = "Fiona/card_08.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelSometimes(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -275,7 +309,8 @@ public static partial class DataSeed
             CardType = CardType.Sometimes,
             Amount = 2,
             ImagePath = "Fiona/card_10.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreCard(c, me, Effect.Fortitude),
+            Play = (c, me, t) => IgnoreCard(c, me)
         },
         new()
         {
@@ -285,7 +320,8 @@ public static partial class DataSeed
             CardType = CardType.Sometimes,
             Amount = 2,
             ImagePath = "Fiona/card_17.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanReflect(c, me),
+            Play = (c, me, t) => Reflect(c, me)
         },
     };
 

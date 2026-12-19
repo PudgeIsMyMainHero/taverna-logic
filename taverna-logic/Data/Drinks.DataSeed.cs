@@ -1,3 +1,5 @@
+using taverna_logic.Models;
+
 namespace taverna_logic.Data;
 
 public static partial class DataSeed

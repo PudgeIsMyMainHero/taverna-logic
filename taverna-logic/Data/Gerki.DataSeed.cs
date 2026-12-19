@@ -1,3 +1,6 @@
+using taverna_logic.Models;
+using taverna_logic.Services;
+
 namespace taverna_logic.Data;
 
 public static partial class DataSeed
@@ -12,6 +15,7 @@ public static partial class DataSeed
             CardType = CardType.Action,
             RequiresTarget = true,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Gerki/card_01.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -22,6 +26,7 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Gerki/card_02.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 3)
         },
@@ -32,6 +37,7 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Gerki/card_8.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 3)
         },
@@ -43,6 +49,7 @@ public static partial class DataSeed
             CardType = CardType.Action,
             RequiresTarget = true,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Gerki/card_9.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -52,6 +59,7 @@ public static partial class DataSeed
             Description = "Каждый другой игрок платит вам по 1 Золотому.",
             Owner = CharacterType.Gerki,
             CardType = CardType.Action,
+            Affects = Effect.Gold,
             ImagePath = "Gerki/card_10.jpg",
             Play = (ctx, me, target) =>
             {
@@ -66,6 +74,7 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Always,
             RequiresTarget = true,
+            Affects = Effect.Gold,
             ImagePath = "Gerki/card_06.jpg",
             Play = (ctx, me, target) => me.Gold += Pay(target!, 1)
         },
@@ -76,6 +85,7 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Always,
             RequiresTarget = true,
+            Affects = Effect.Gold,
             ImagePath = "Gerki/card_12.jpg",
             Play = (ctx, me, target) => me.Gold += Pay(target!, 1)
         },
@@ -86,6 +96,7 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Always,
             RequiresTarget = true,
+            Affects = Effect.Gold,
             ImagePath = "Gerki/card_22.jpg",
             Play = (ctx, me, target) => Pay(target!, 1)
         },
@@ -96,6 +107,7 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Action | CardType.Gambling,
             Amount = 6,
+            Role = GambleRole.Start,
             ImagePath = "Gerki/card_25.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -106,6 +118,7 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Gambling,
             Amount = 2,
+            Role = GambleRole.Raise,
             ImagePath = "Gerki/card_26.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -163,7 +176,8 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             ImagePath = "Gerki/card_15.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanSnatchCoin(c, me),
+            Play = (c, me, t) => SnatchCoin(c, me)
         },
         new()
         {
@@ -172,7 +186,8 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             ImagePath = "Gerki/card_16.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanStealWin(c, me),
+            Play = (c, me, t) => StealWin(c, me)
         },
         new()
         {
@@ -180,8 +195,10 @@ public static partial class DataSeed
             Description = "Сыграйте этой картой в любое время, чтобы закончить раунд «Азарта». Всё поставленное Золото отходит Трактиру.\nВы можете играть эту карту, даже если покинули раунд «Азарта». Вы не можете играть эту карту, когда раунд уже закончился, в ответ на карту повышения ставок или в ответ на карту, заканчивающую раунд.",
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
+            Role = GambleRole.EndsRound,
             ImagePath = "Gerki/card_21.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanTips(c, me),
+            Play = (c, me, t) => Tips(c, me)
         },
         new()
         {
@@ -191,7 +208,8 @@ public static partial class DataSeed
             CardType = CardType.Sometimes,
             Amount = 2,
             ImagePath = "Gerki/card_03.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanTavernPay(c, me),
+            Play = (c, me, t) => TavernPay(c, me)
         },
         new()
         {
@@ -199,8 +217,10 @@ public static partial class DataSeed
             Description = "Игнорируйте карту «действие», «иногда» или «всегда», воздействующую на вашу Стойкость, Опьянение или Золото.\n- ИЛИ -\nИгнорируйте карту Выпивки. (Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Gerki/card_04.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreCard(c, me, Self, true) || CanIgnoreDrink(c, me),
+            Play = (c, me, t) => { if (CanIgnoreDrink(c, me)) IgnoreDrink(c, me); else IgnoreCard(c, me); }
         },
         new()
         {
@@ -209,7 +229,8 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             ImagePath = "Gerki/card_05.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelSometimes(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -218,7 +239,8 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             ImagePath = "Gerki/card_07.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreCard(c, me, Effect.Fortitude | Effect.Alcohol),
+            Play = (c, me, t) => IgnoreCard(c, me)
         },
         new()
         {
@@ -227,8 +249,10 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             Amount = 2,
+            Affects = Effect.DrinkChange,
             ImagePath = "Gerki/card_11.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanSpikeDrink(c, me),
+            Play = (c, me, t) => SpikeDrink(c, me)
         },
         new()
         {
@@ -237,8 +261,10 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             Amount = 2,
+            Affects = Effect.DrinkChange,
             ImagePath = "Gerki/card_13.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => IgnoreDrink(c, me)
         },
         new()
         {
@@ -246,8 +272,10 @@ public static partial class DataSeed
             Description = "Игнорируйте карту Выпивки.\n(Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Gerki/card_14.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => IgnoreDrink(c, me)
         },
         new()
         {
@@ -256,7 +284,8 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             ImagePath = "Gerki/card_23.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelDrinkChange(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -265,8 +294,11 @@ public static partial class DataSeed
             Owner = CharacterType.Gerki,
             CardType = CardType.Sometimes,
             Amount = 2,
+            RequiresTarget = true,
+            CanTargetSelf = true,
             ImagePath = "Gerki/card_24.jpg",
-            CanPlay = NotYet   // TODO: заказ выпивки
+            CanPlay = (c, me) => CanOrderMore(c, me),
+            Play = (c, me, t) => OrderMore(c, me, t)
         },
     };
 }

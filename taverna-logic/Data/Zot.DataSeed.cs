@@ -1,3 +1,6 @@
+using taverna_logic.Models;
+using taverna_logic.Services;
+
 namespace taverna_logic.Data;
 
 public static partial class DataSeed
@@ -11,6 +14,7 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Action,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Zot/card_07.jpg",
             Play = (ctx, me, target) =>
             {
@@ -26,6 +30,7 @@ public static partial class DataSeed
             CardType = CardType.Action,
             RequiresTarget = true,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Zot/card_08.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -37,6 +42,7 @@ public static partial class DataSeed
             CardType = CardType.Action,
             RequiresTarget = true,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Zot/card_10.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -47,6 +53,7 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Zot/card_11.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 1)
         },
@@ -57,6 +64,7 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Zot/card_12.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -66,6 +74,7 @@ public static partial class DataSeed
             Description = "Каждый другой игрок платит вам по 1 Золотому.",
             Owner = CharacterType.Zot,
             CardType = CardType.Action,
+            Affects = Effect.Gold,
             ImagePath = "Zot/card_19.jpg",
             Play = (ctx, me, target) =>
             {
@@ -81,7 +90,7 @@ public static partial class DataSeed
             CardType = CardType.Always,
             RequiresTarget = true,
             ImagePath = "Zot/card_14.jpg",
-            CanPlay = NotYet   // TODO: вскрытие выпивки
+            Play = (c, me, t) => ForceDrink(c, me, t)
         },
         new()
         {
@@ -90,6 +99,7 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Always,
             RequiresTarget = true,
+            Affects = Effect.Gold,
             ImagePath = "Zot/card_20.jpg",
             Play = (ctx, me, target) => me.Gold += Pay(target!, 1)
         },
@@ -100,6 +110,7 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Always,
             RequiresTarget = true,
+            Affects = Effect.Gold,
             ImagePath = "Zot/card_23.jpg",
             Play = (ctx, me, target) => Pay(target!, 1)
         },
@@ -110,6 +121,7 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Action | CardType.Gambling,
             Amount = 6,
+            Role = GambleRole.Start,
             ImagePath = "Zot/card_26.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -120,6 +132,7 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Gambling,
             Amount = 2,
+            Role = GambleRole.Raise,
             ImagePath = "Zot/card_27.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -177,8 +190,10 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             Amount = 2,
+            Affects = Effect.DrinkChange,
             ImagePath = "Zot/card_01.jpg",
-            CanPlay = NotYet   // TODO: азарт и реакции
+            CanPlay = (c, me) => CanFoldOrIgnoreDrink(c, me),
+            Play = (c, me, t) => FoldOrIgnoreDrink(c, me)
         },
         new()
         {
@@ -186,8 +201,10 @@ public static partial class DataSeed
             Description = "Сыграйте эту карту, когда вы должны делать ставку, чтобы не платить и покинуть раунд «Азарта». Вы не сможете больше играть карты «азарта» или «обмана» до конца этого раунда. Всё уже поставленное вами Золото остаётся в игре.\n- ИЛИ -\nИгнорируйте карту Выпивки. (Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.) В любом случае вы должны заплатить 1 Золотой за полотенце, чтобы вытереть «несчастный случай» Пуки.",
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Zot/card_02.jpg",
-            CanPlay = NotYet   // TODO: азарт и реакции
+            CanPlay = (c, me) => CanFoldOrIgnoreDrink(c, me),
+            Play = (c, me, t) => { FoldOrIgnoreDrink(c, me); Pay(me, 1); }
         },
         new()
         {
@@ -195,8 +212,10 @@ public static partial class DataSeed
             Description = "Сыграйте этой картой в любое время, чтобы закончить раунд «Азарта». Всё поставленное Золото отходит Трактиру.",
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
+            Role = GambleRole.EndsRound,
             ImagePath = "Zot/card_22.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanTips(c, me),
+            Play = (c, me, t) => Tips(c, me)
         },
         new()
         {
@@ -205,7 +224,8 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             ImagePath = "Zot/card_03.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanTavernPay(c, me),
+            Play = (c, me, t) => TavernPay(c, me)
         },
         new()
         {
@@ -214,7 +234,8 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             ImagePath = "Zot/card_13.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanReflect(c, me),
+            Play = (c, me, t) => Reflect(c, me)
         },
         new()
         {
@@ -223,7 +244,8 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             ImagePath = "Zot/card_15.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreCard(c, me, Self, true),
+            Play = (c, me, t) => IgnoreCard(c, me)
         },
         new()
         {
@@ -232,7 +254,8 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             ImagePath = "Zot/card_18.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreCard(c, me, Effect.Fortitude),
+            Play = (c, me, t) => IgnoreCard(c, me)
         },
         new()
         {
@@ -241,8 +264,10 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             RequiresTarget = true,
+            Affects = Effect.DrinkChange,
             ImagePath = "Zot/card_16.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => RedirectDrink(c, me, t)
         },
         new()
         {
@@ -250,8 +275,10 @@ public static partial class DataSeed
             Description = "Игнорируйте карту Выпивки. (Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Zot/card_17.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => IgnoreDrink(c, me)
         },
         new()
         {
@@ -260,7 +287,8 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             ImagePath = "Zot/card_21.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelSometimes(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -269,7 +297,8 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             ImagePath = "Zot/card_24.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelDrinkChange(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -278,8 +307,11 @@ public static partial class DataSeed
             Owner = CharacterType.Zot,
             CardType = CardType.Sometimes,
             Amount = 2,
+            RequiresTarget = true,
+            CanTargetSelf = true,
             ImagePath = "Zot/card_25.jpg",
-            CanPlay = NotYet   // TODO: заказ выпивки
+            CanPlay = (c, me) => CanOrderMore(c, me),
+            Play = (c, me, t) => OrderMore(c, me, t)
         },
     };
 }

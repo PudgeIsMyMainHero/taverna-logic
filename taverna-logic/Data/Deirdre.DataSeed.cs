@@ -1,3 +1,6 @@
+using taverna_logic.Models;
+using taverna_logic.Services;
+
 namespace taverna_logic.Data;
 
 public static partial class DataSeed
@@ -21,6 +24,7 @@ public static partial class DataSeed
             CardType = CardType.Action,
             RequiresTarget = true,
             Amount = 2,
+            Affects = Effect.Fortitude,
             ImagePath = "Deirdre/card_13.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -31,6 +35,7 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Deirdre/card_15.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -41,6 +46,7 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Deirdre/card_17.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 1)
         },
@@ -51,6 +57,7 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude | Effect.Gold,
             ImagePath = "Deirdre/card_18.jpg",
             Play = (ctx, me, target) =>
             {
@@ -64,6 +71,7 @@ public static partial class DataSeed
             Description = "Каждый игрок (включая вас) добавляет по 1 к Стойкости. Каждый другой игрок платит вам по 1 Золотому.",
             Owner = CharacterType.Deirdre,
             CardType = CardType.Action,
+            Affects = Effect.Fortitude | Effect.Gold,
             ImagePath = "Deirdre/card_19.jpg",
             Play = (ctx, me, target) =>
             {
@@ -81,6 +89,7 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Action,
             RequiresTarget = true,
+            Affects = Effect.Fortitude,
             ImagePath = "Deirdre/card_21.jpg",
             Play = (ctx, me, target) => DecreaseFortitude(target!, 2)
         },
@@ -101,6 +110,7 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Always,
             RequiresTarget = true,
+            Affects = Effect.Gold,
             ImagePath = "Deirdre/card_23.jpg",
             Play = (ctx, me, target) => Pay(target!, 1)
         },
@@ -111,6 +121,7 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Action | CardType.Gambling,
             Amount = 6,
+            Role = GambleRole.Start,
             ImagePath = "Deirdre/card_26.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -121,6 +132,7 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Gambling,
             Amount = 2,
+            Role = GambleRole.Raise,
             ImagePath = "Deirdre/card_27.jpg",
             CanPlay = NotYet   // TODO: азарт
         },
@@ -141,7 +153,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_01.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => Betting(c, me),
+            Play = (c, me, t) => FoldBet(c, me)
         },
         new()
         {
@@ -150,7 +163,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_05.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => Betting(c, me),
+            Play = (c, me, t) => FoldBet(c, me)
         },
         new()
         {
@@ -158,8 +172,10 @@ public static partial class DataSeed
             Description = "Сыграйте эту карту, когда вы должны делать ставку, чтобы не платить и покинуть раунд «Азарта». Вы не сможете больше играть карты «азарта» или «обмана» до конца этого раунда. Всё уже поставленное вами Золото остаётся в игре.\n- ИЛИ -\nИгнорируйте карту Выпивки.\n(Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Deirdre/card_04.jpg",
-            CanPlay = NotYet   // TODO: азарт и реакции
+            CanPlay = (c, me) => CanFoldOrIgnoreDrink(c, me),
+            Play = (c, me, t) => FoldOrIgnoreDrink(c, me)
         },
         new()
         {
@@ -167,8 +183,10 @@ public static partial class DataSeed
             Description = "Сыграйте эту карту, когда другой игрок играет карту «обмана», чтобы Отменить её и закончить раунд «Азарта».\nВы побеждаете в раунде «Азарта».\nВы не можете играть эту карту, если уже покинули раунд «Азарта». (Но Можете играть её в ответ на карту, принуждающую вас покинуть раунд.)",
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
+            Role = GambleRole.EndsRound,
             ImagePath = "Deirdre/card_06.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanCallCheat(c, me),
+            Play = (c, me, t) => CallCheat(c, me)
         },
         new()
         {
@@ -176,8 +194,10 @@ public static partial class DataSeed
             Description = "Сыграйте этой картой в любое время, чтобы закончить раунд «Азарта». Всё поставленное Золото отходит Трактиру.\nВы можете играть эту карту, даже если покинули раунд «Азарта». Вы не можете играть эту карту, когда раунд уже закончился, в ответ на карту повышения ставок или в ответ на карту, заканчивающую раунд.",
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
+            Role = GambleRole.EndsRound,
             ImagePath = "Deirdre/card_22.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = (c, me) => CanTips(c, me),
+            Play = (c, me, t) => Tips(c, me)
         },
         new()
         {
@@ -186,7 +206,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_02.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanTavernPay(c, me),
+            Play = (c, me, t) => TavernPay(c, me)
         },
         new()
         {
@@ -195,7 +216,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_03.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanTavernPay(c, me),
+            Play = (c, me, t) => TavernPay(c, me)
         },
         new()
         {
@@ -204,8 +226,10 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             Amount = 2,
+            Affects = Effect.DrinkChange,
             ImagePath = "Deirdre/card_07.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanSpikeDrink(c, me),
+            Play = (c, me, t) => SpikeDrink(c, me)
         },
         new()
         {
@@ -213,8 +237,10 @@ public static partial class DataSeed
             Description = "Уменьшает Опьянение от Выпивки на 2. (Опьянение от Выпивки не может опуститься ниже 0.)\n(Вы можете посмотреть карту Выпивки прежде, чем решите сыграть эту карту.)",
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
+            Affects = Effect.DrinkChange,
             ImagePath = "Deirdre/card_08.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanDiluteDrink(c, me),
+            Play = (c, me, t) => DiluteDrink(c, me)
         },
         new()
         {
@@ -223,8 +249,10 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             RequiresTarget = true,
+            Affects = Effect.DrinkChange,
             ImagePath = "Deirdre/card_09.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreDrink(c, me),
+            Play = (c, me, t) => RedirectDrink(c, me, t)
         },
         new()
         {
@@ -233,7 +261,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_10.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreCard(c, me, Effect.Fortitude | Effect.Alcohol),
+            Play = (c, me, t) => IgnoreCard(c, me)
         },
         new()
         {
@@ -243,7 +272,8 @@ public static partial class DataSeed
             CardType = CardType.Sometimes,
             Amount = 2,
             ImagePath = "Deirdre/card_16.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanIgnoreCard(c, me, Effect.Fortitude),
+            Play = (c, me, t) => IgnoreCard(c, me)
         },
         new()
         {
@@ -252,7 +282,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_20.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanReflect(c, me),
+            Play = (c, me, t) => Reflect(c, me)
         },
         new()
         {
@@ -261,7 +292,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_11.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelSometimes(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -270,7 +302,8 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             ImagePath = "Deirdre/card_24.jpg",
-            CanPlay = NotYet   // TODO: реакции
+            CanPlay = (c, me) => CanCancelDrinkChange(c, me),
+            Play = (c, me, t) => CancelTop(c, me)
         },
         new()
         {
@@ -279,8 +312,11 @@ public static partial class DataSeed
             Owner = CharacterType.Deirdre,
             CardType = CardType.Sometimes,
             Amount = 2,
+            RequiresTarget = true,
+            CanTargetSelf = true,
             ImagePath = "Deirdre/card_25.jpg",
-            CanPlay = NotYet   // TODO: заказ выпивки
+            CanPlay = (c, me) => CanOrderMore(c, me),
+            Play = (c, me, t) => OrderMore(c, me, t)
         },
     };
 }

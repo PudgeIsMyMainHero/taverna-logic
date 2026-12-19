@@ -1,11 +1,16 @@
 using taverna_logic.Data;
 using taverna_logic.Models;
+using static taverna_logic.Services.DrinkRules;
 
 namespace taverna_logic.Services;
 
 public class GameService
 {
     private const int HandSize = 7;
+
+    // ============================================================
+    //  Старт и раздача
+    // ============================================================
 
     public SessionContext StartGame(IReadOnlyList<(string Name, CharacterType Character)> players)
     {
@@ -28,7 +33,6 @@ public class GameService
             };
 
             player.Deck = BuildDeck(CardsOf(player.Character), c => c.Amount);
-
             for (int n = 0; n < HandSize; n++)
                 DrawCard(player);
 
@@ -43,7 +47,6 @@ public class GameService
 
     public void DrawCard(Player player)
     {
-        // колода кончилась: тасуем сброс
         if (player.Deck.Count == 0)
         {
             player.Deck = Shuffle(player.Discard);
@@ -63,18 +66,13 @@ public class GameService
         _ => throw new ArgumentOutOfRangeException(nameof(character))
     };
 
-    // каждую карту кладём столько раз, сколько указано в Amount, и тасуем
     private static Stack<T> BuildDeck<T>(IEnumerable<T> cards, Func<T, int> amount) =>
         Shuffle(cards.SelectMany(c => Enumerable.Repeat(c, amount(c))));
 
-    private static Stack<T> Shuffle<T>(IEnumerable<T> cards)
-    {
-        var array = cards.ToArray();
-        Random random = new Random();
-        random.Shuffle(array);
-        return new Stack<T>(array);
-    }
-    
+    // ============================================================
+    //  Общие проверки
+    // ============================================================
+
     public bool CanUse(CharacterCard card, SessionContext ctx, Player player)
     {
         if (card.CardType.HasFlag(CardType.Action) &&
@@ -84,63 +82,42 @@ public class GameService
         return card.CanPlay(ctx, player);
     }
 
-    public void PlayAction(SessionContext ctx, int handIndex, int? targetIndex = null)
-    {
-        if (ctx.Phase != Phase.Action)
-            throw new InvalidOperationException("Сейчас не этап действия");
-
-        var player = ctx.CurrentPlayer;
-        if (handIndex < 0 || handIndex >= player.Hand.Count)
-            throw new ArgumentException("Нет такой карты");
-
-        var card = player.Hand[handIndex];
-        if (!card.CardType.HasFlag(CardType.Action) || !CanUse(card, ctx, player))
-            throw new InvalidOperationException("Эту карту сейчас сыграть нельзя");
-
-        Player? target = null;
-        if (card.RequiresTarget)
-        {
-            target = ctx.Players.FirstOrDefault(p => p.Index == targetIndex);
-            if (target is null || target == player || target.IsOut)
-                throw new ArgumentException("Нужно выбрать другого игрока");
-        }
-
-        player.Hand.RemoveAt(handIndex);
-        card.Play(ctx, player, target);
-        player.Discard.Push(card);
-
-        ctx.Phase = Phase.OrderDrink;
-        
-        CheckEliminations(ctx);
-        if (ctx.CurrentPlayer.IsOut) EndTurn(ctx);
-    }
-
-    public void SkipAction(SessionContext ctx)
-    {
-        if (ctx.Phase != Phase.Action)
-            throw new InvalidOperationException("Сейчас не этап действия");
-
-        ctx.Phase = Phase.OrderDrink;
-    }
-    
     public List<CharacterCard> GetPlayable(SessionContext ctx, Player p) =>
         p.Hand.Where(c => CanUse(c, ctx, p)).ToList();
-    
-    
-        //сброс и добор - этап 1
+
+    private static void EnsureIdle(SessionContext ctx)
+    {
+        if (ctx.Stack.Count > 0)
+            throw new InvalidOperationException("Ждём ответов игроков");
+    }
+
+    private static Player? ResolveTarget(SessionContext ctx, CharacterCard card, Player player, int? index)
+    {
+        if (!card.RequiresTarget) return null;
+
+        var target = ctx.Players.FirstOrDefault(p => p.Index == index);
+        if (target is null || target.IsOut || (target == player && !card.CanTargetSelf))
+            throw new ArgumentException("Нужно выбрать другого игрока");
+
+        return target;
+    }
+
+    // ============================================================
+    //  Этап 1: сброс и добор
+    // ============================================================
+
     public void DiscardAndDraw(SessionContext ctx, IReadOnlyCollection<int> handIndexes)
     {
+        EnsureIdle(ctx);
         if (ctx.Phase != Phase.DiscardAndDraw)
             throw new InvalidOperationException("Сейчас не этап сброса и добора");
 
         var player = ctx.CurrentPlayer;
 
-        // сначала проверяем всё, потом меняем
         if (handIndexes.Distinct().Count() != handIndexes.Count ||
             handIndexes.Any(i => i < 0 || i >= player.Hand.Count))
             throw new ArgumentException("Неверные номера карт");
 
-        // с конца, чтобы номера не съезжали
         foreach (var i in handIndexes.OrderByDescending(i => i))
         {
             player.Discard.Push(player.Hand[i]);
@@ -153,9 +130,60 @@ public class GameService
 
         ctx.Phase = Phase.Action;
     }
-    
+
+    // ============================================================
+    //  Этап 2: действие
+    // ============================================================
+
+    public void PlayAction(SessionContext ctx, int handIndex, int? targetIndex = null)
+    {
+        EnsureIdle(ctx);
+        if (ctx.Phase != Phase.Action)
+            throw new InvalidOperationException("Сейчас не этап действия");
+
+        var player = ctx.CurrentPlayer;
+        if (handIndex < 0 || handIndex >= player.Hand.Count)
+            throw new ArgumentException("Нет такой карты");
+
+        var card = player.Hand[handIndex];
+        if (!card.CardType.HasFlag(CardType.Action) || !CanUse(card, ctx, player))
+            throw new InvalidOperationException("Эту карту сейчас сыграть нельзя");
+
+        var target = ResolveTarget(ctx, card, player, targetIndex);
+
+        player.Hand.RemoveAt(handIndex);
+        ctx.LastDamage = null;
+
+        var e = NewCardEvent(ctx, card, player, target);
+        e.Then = AfterAction;
+        Open(ctx, e);
+    }
+
+    public void SkipAction(SessionContext ctx)
+    {
+        EnsureIdle(ctx);
+        if (ctx.Phase != Phase.Action)
+            throw new InvalidOperationException("Сейчас не этап действия");
+
+        ctx.Phase = Phase.OrderDrink;
+    }
+
+    private void AfterAction(SessionContext ctx)
+    {
+        CheckEliminations(ctx);
+        if (ctx.IsGameOver) return;
+
+        if (ctx.CurrentPlayer.IsOut) EndTurn(ctx);
+        else ctx.Phase = Phase.OrderDrink;
+    }
+
+    // ============================================================
+    //  Этап 3: заказ выпивки
+    // ============================================================
+
     public void OrderDrink(SessionContext ctx, int targetIndex)
     {
+        EnsureIdle(ctx);
         if (ctx.Phase != Phase.OrderDrink)
             throw new InvalidOperationException("Сейчас не этап заказа выпивки");
 
@@ -165,195 +193,455 @@ public class GameService
 
         target.DrinkMe.Push(TakeDrink(ctx));
         ctx.Phase = Phase.Drink;
-        
+
         CheckEliminations(ctx);
-        if (ctx.CurrentPlayer.IsOut) EndTurn(ctx);
+        if (!ctx.IsGameOver && ctx.CurrentPlayer.IsOut) EndTurn(ctx);
     }
 
-// берёт верхнюю карту выпивки; пригодится ещё для "прицепов" и пьянок
-    private DrinkCard TakeDrink(SessionContext ctx)
+    // ============================================================
+    //  Этап 4: кутёж
+    // ============================================================
+
+    public void Carouse(SessionContext ctx)
     {
-        var table = ctx.Table;
+        EnsureIdle(ctx);
+        if (ctx.Phase != Phase.Drink)
+            throw new InvalidOperationException("Сейчас не этап кутежа");
 
-        if (table.DrinkDeck.Count == 0)
+        var player = ctx.CurrentPlayer;
+        ctx.LastDamage = null;
+
+        if (player.DrinkMe.Count == 0)
         {
-            foreach (var p in ctx.Players.Where(p => !p.IsOut))
-                p.Gold = Math.Max(0, p.Gold - 1);
-
-            table.DrinkDeck = Shuffle(table.DrinkDiscard);
-            table.DrinkDiscard.Clear();
+            player.Alcohol = Math.Max(0, player.Alcohol - 1);
+            AfterDrink(ctx);
+            return;
         }
 
-        return table.DrinkDeck.Pop();
+        BeginDrink(ctx, player, player.DrinkMe.Pop(), AfterDrink);
     }
-    
-    public void Carouse(SessionContext ctx)
-{
-    if (ctx.Phase != Phase.Drink)
-        throw new InvalidOperationException("Сейчас не этап кутежа");
 
-    var player = ctx.CurrentPlayer;
-
-    if (player.DrinkMe.Count == 0)
-        player.Alcohol = Math.Max(0, player.Alcohol - 1);
-    else
+    private void AfterDrink(SessionContext ctx)
     {
-        var card = player.DrinkMe.Pop();
+        CheckEliminations(ctx);
+        EndTurn(ctx);
+    }
+
+    // вскрыть выпивку: обычную вместе с прицепами, либо пьянку. Дальше - окно ответов
+    private void BeginDrink(SessionContext ctx, Player drinker, DrinkCard card, Action<SessionContext> then)
+    {
+        PendingEvent e;
 
         if (card.IsEvent)
         {
             ctx.Table.DrinkDiscard.Push(card);
-            RunEvent(ctx, card.Event);
+            e = new PendingEvent { Kind = PendingKind.Drink, Source = drinker, IsEvent = true };
+            var self = e;
+            e.Resolve = c => RunEvent(c, self, card.Event);
         }
         else
-            Apply(player, Reveal(ctx, card, () => FromStack(player.DrinkMe)));
+        {
+            var drink = Reveal(ctx, card, () => FromStack(drinker.DrinkMe));
+            e = PendingEvent.ForDrink(drinker, drinker, drink.Alcohol, drink.Fortitude);
+            e.Resolve = _ => ApplyShares(e);
+        }
+
+        e.Then = then;
+        Open(ctx, e);
     }
 
-    CheckEliminations(ctx);
-    EndTurn(ctx);
-}
-
-// складывает выпивку вместе со всеми "прицепами" и отправляет карты в сброс
-private (int Alcohol, int Fortitude) Reveal(SessionContext ctx, DrinkCard card, Func<DrinkCard?> next)
-{
-    int alcohol = card.Alcohol, fortitude = card.FortitudeChange;
-    ctx.Table.DrinkDiscard.Push(card);
-
-    var current = card;
-    while (current.HasChaser)
+    // складывает выпивку вместе со всеми "прицепами" и отправляет карты в сброс
+    private (int Alcohol, int Fortitude) Reveal(SessionContext ctx, DrinkCard card, Func<DrinkCard?> next)
     {
-        var chaser = next();
-        if (chaser is null) break;
+        int alcohol = card.Alcohol, fortitude = card.FortitudeChange;
+        ctx.Table.DrinkDiscard.Push(card);
 
-        ctx.Table.DrinkDiscard.Push(chaser);
-        if (chaser.IsEvent) break;   // пьянка вместо прицепа не действует
+        var current = card;
+        while (current.HasChaser)
+        {
+            var chaser = next();
+            if (chaser is null) break;
 
-        alcohol += chaser.Alcohol;
-        fortitude += chaser.FortitudeChange;
-        current = chaser;
+            ctx.Table.DrinkDiscard.Push(chaser);
+            if (chaser.IsEvent) break;   // пьянка вместо прицепа не действует
+
+            alcohol += chaser.Alcohol;
+            fortitude += chaser.FortitudeChange;
+            current = chaser;
+        }
+
+        return (alcohol, fortitude);
     }
 
-    return (alcohol, fortitude);
-}
+    private static DrinkCard? FromStack(Stack<DrinkCard> stack) =>
+        stack.Count > 0 ? stack.Pop() : null;
 
-private static DrinkCard? FromStack(Stack<DrinkCard> stack) =>
-    stack.Count > 0 ? stack.Pop() : null;
-
-private static void Apply(Player p, (int Alcohol, int Fortitude) drink)
-{
-    p.Alcohol = Math.Clamp(p.Alcohol + drink.Alcohol, 0, 20);
-    p.Fortitude = Math.Clamp(p.Fortitude + drink.Fortitude, 0, 20);
-}
-
-private void RunEvent(SessionContext ctx, DrinkEvent kind)
-{
-    // все, кто в игре, начиная с того, чей ход
-    var players = Enumerable.Range(0, ctx.Players.Count)
-        .Select(i => ctx.Players[(ctx.CurrentIndex + i) % ctx.Players.Count])
-        .Where(p => !p.IsOut)
-        .ToList();
-
-    switch (kind)
+    private static void Apply(Player p, int alcohol, int fortitude)
     {
-        case DrinkEvent.RoundForAll:
-            var card = TakeDrink(ctx);
-            while (card.IsEvent)
+        p.Alcohol = Math.Clamp(p.Alcohol + alcohol, 0, 20);
+        p.Fortitude = Math.Clamp(p.Fortitude + fortitude, 0, 20);
+    }
+
+    private static void ApplyShares(PendingEvent e)
+    {
+        foreach (var s in e.Shares.Where(s => !s.Ignored))
+            Apply(s.Drinker, s.Alcohol, s.Fortitude);
+    }
+
+    // ---------- пьянки ----------
+
+    private void RunEvent(SessionContext ctx, PendingEvent e, DrinkEvent kind)
+    {
+        var players = InOrder(ctx, e.Source!);
+
+        switch (kind)
+        {
+            case DrinkEvent.RoundForAll:
             {
-                ctx.Table.DrinkDiscard.Push(card);
-                card = TakeDrink(ctx);
-            }
-            var drink = Reveal(ctx, card, () => TakeDrink(ctx));
-            foreach (var p in players) Apply(p, drink);
-            break;
+                var card = TakeDrink(ctx);
+                while (card.IsEvent)
+                {
+                    ctx.Table.DrinkDiscard.Push(card);
+                    card = TakeDrink(ctx);
+                }
 
-        case DrinkEvent.BottomsUp:
-            foreach (var p in players)
+                var drink = Reveal(ctx, card, () => TakeDrink(ctx));
+                var round = NewDrinkRound(e.Source!);
+                foreach (var p in players)
+                    round.AddShare(p, drink.Alcohol, drink.Fortitude);
+
+                Chain(ctx, e, round);
+                break;
+            }
+
+            case DrinkEvent.BottomsUp:
             {
-                var own = FromStack(p.DrinkMe);
-                if (own is null) continue;
+                var round = NewDrinkRound(e.Source!);
+                foreach (var p in players)
+                {
+                    var own = FromStack(p.DrinkMe);
+                    if (own is null) continue;
 
-                if (own.IsEvent) ctx.Table.DrinkDiscard.Push(own);
-                else Apply(p, Reveal(ctx, own, () => FromStack(p.DrinkMe)));
+                    if (own.IsEvent)
+                    {
+                        ctx.Table.DrinkDiscard.Push(own);
+                        continue;
+                    }
+
+                    var drink = Reveal(ctx, own, () => FromStack(p.DrinkMe));
+                    round.AddShare(p, drink.Alcohol, drink.Fortitude);
+                }
+
+                if (round.Shares.Count > 0) Chain(ctx, e, round);
+                break;
             }
-            break;
 
-        case DrinkEvent.DrinkingContest:
-            Contest(ctx, players);
-            break;
+            case DrinkEvent.DrinkingContest:
+                StartContest(ctx, e, players, players);
+                break;
+        }
     }
-}
 
-private void Contest(SessionContext ctx, List<Player> players)
-{
-    var contenders = players;
-
-    while (contenders.Count > 1)
+    private static PendingEvent NewDrinkRound(Player source)
     {
-        var results = new List<(Player Player, int Strength)>();
+        var round = new PendingEvent { Kind = PendingKind.Drink, Source = source };
+        round.Resolve = _ => ApplyShares(round);
+        return round;
+    }
+
+    // эффект события открыл новое событие: оно продолжает цепочку
+    private void Chain(SessionContext ctx, PendingEvent from, PendingEvent next)
+    {
+        from.Chained = true;
+        next.Then = from.Then;
+        Open(ctx, next);
+    }
+
+    // "Кто кого перепьёт!": каждый раскрывает выпивку из общей колоды
+    private void StartContest(SessionContext ctx, PendingEvent from, List<Player> contenders, List<Player> everyone)
+    {
+        var round = new PendingEvent { Kind = PendingKind.Drink, Source = from.Source };
 
         foreach (var p in contenders)
         {
             var card = TakeDrink(ctx);
             if (card.IsEvent)
             {
-                ctx.Table.DrinkDiscard.Push(card);
-                results.Add((p, 0));
+                ctx.Table.DrinkDiscard.Push(card);   // пьянка считается выпивкой с крепостью 0
+                round.AddShare(p, 0, 0);
+            }
+            else
+            {
+                var drink = Reveal(ctx, card, () => TakeDrink(ctx));
+                round.AddShare(p, drink.Alcohol, drink.Fortitude);
+            }
+        }
+
+        var originals = round.Shares.ToList();   // дальше выпивку могут разделить
+        round.Resolve = c => ResolveContest(c, round, contenders, originals, everyone);
+        Chain(ctx, from, round);
+    }
+
+    private void ResolveContest(SessionContext ctx, PendingEvent round, List<Player> contenders,
+        List<DrinkShare> originals, List<Player> everyone)
+    {
+        // крепость берём после карт ответа; игнорирование и передача на результат не влияют
+        var strength = originals.Select(s => Math.Max(0, s.Alcohol)).ToList();
+        ApplyShares(round);
+
+        var best = strength.Max();
+        var tied = contenders.Where((_, i) => strength[i] == best).ToList();
+
+        Player? winner = null;
+        if (tied.Count == 1)
+            winner = tied[0];
+        else
+        {
+            var alive = tied.Where(p => p.Alcohol < p.Fortitude).ToList();
+            if (alive.Count == 1) winner = alive[0];
+            else if (alive.Count > 1)
+            {
+                StartContest(ctx, round, alive, everyone);
+                return;
+            }
+        }
+
+        if (winner is null) return;
+        foreach (var p in everyone.Where(p => p != winner))
+        {
+            var paid = Math.Min(p.Gold, 1);
+            p.Gold -= paid;
+            winner.Gold += paid;
+        }
+    }
+
+    // ============================================================
+    //  Цикл ответов
+    // ============================================================
+
+    // кто должен ответить прямо сейчас (null - никто не ждёт)
+    public Player? WaitingFor(SessionContext ctx) =>
+        ctx.Top is { } t ? t.Order.FirstOrDefault(p => !t.Passed.Contains(p)) : null;
+
+    public void Pass(SessionContext ctx)
+    {
+        var top = ctx.Top ?? throw new InvalidOperationException("Сейчас не на что отвечать");
+        var who = WaitingFor(ctx) ?? throw new InvalidOperationException("Окно ответов уже закрыто");
+
+        top.Passed.Add(who);
+        Advance(ctx);
+    }
+
+    // сыграть карту "иногда" или "всегда": в ответ на событие либо по своей инициативе
+    public void PlayCard(SessionContext ctx, int playerIndex, int handIndex, int? targetIndex = null)
+    {
+        var player = ctx.Players.FirstOrDefault(p => p.Index == playerIndex)
+                     ?? throw new ArgumentException("Нет такого игрока");
+        if (player.IsOut)
+            throw new InvalidOperationException("Игрок выбыл");
+
+        var window = ctx.Top != null;
+        if (window && WaitingFor(ctx) != player)
+            throw new InvalidOperationException("Сейчас отвечает другой игрок");
+
+        if (handIndex < 0 || handIndex >= player.Hand.Count)
+            throw new ArgumentException("Нет такой карты");
+
+        var card = player.Hand[handIndex];
+        if (!card.CardType.HasFlag(CardType.Sometimes) && !card.CardType.HasFlag(CardType.Always))
+            throw new InvalidOperationException("Эту карту нельзя сыграть в ответ");
+        if (!CanUse(card, ctx, player))
+            throw new InvalidOperationException("Эту карту сейчас сыграть нельзя");
+
+        var target = ResolveTarget(ctx, card, player, targetIndex);
+
+        player.Hand.RemoveAt(handIndex);
+        var e = NewCardEvent(ctx, card, player, target);
+        if (!window) e.Then = _ => { };   // игра по своей инициативе: сама становится началом цепочки
+        Open(ctx, e);
+    }
+
+    private PendingEvent NewCardEvent(SessionContext ctx, CharacterCard card, Player source, Player? target)
+    {
+        var e = PendingEvent.ForCard(ctx, card, source, target);
+        e.DamageAtPlay = ctx.LastDamage;
+        e.Resolve = c => ResolveCard(c, e);
+        return e;
+    }
+
+    // применяет карту. Тем, кто её проигнорировал, всё возвращается; за тех, за кого платит таверна, возвращается золото
+    private static void ResolveCard(SessionContext ctx, PendingEvent e)
+    {
+        var source = e.Source!;
+        var before = ctx.Players.ToDictionary(p => p, p => (p.Fortitude, p.Alcohol, p.Gold));
+
+        // карты вроде ответного урона смотрят на урон, который был, когда их сыграли
+        if (e.DamageAtPlay != null) ctx.LastDamage = e.DamageAtPlay;
+
+        e.Card!.Play(ctx, source, e.Target);
+
+        foreach (var p in ctx.Players.Where(p => p != source))
+        {
+            var was = before[p];
+
+            if (e.IgnoredBy.Contains(p))
+            {
+                var lost = was.Gold - p.Gold;
+                p.Fortitude = was.Fortitude;
+                p.Alcohol = was.Alcohol;
+                p.Gold = was.Gold;
+
+                if (lost > 0)   // эти деньги источнику не достаются
+                {
+                    var gain = Math.Max(0, source.Gold - before[source].Gold);
+                    source.Gold -= Math.Min(lost, gain);
+                }
+            }
+            else if (e.TavernPays.Contains(p) && p.Gold < was.Gold)
+                p.Gold = was.Gold;
+        }
+
+        var victims = ctx.Players.Where(p => p != source && p.Fortitude < before[p].Fortitude).ToList();
+        if (victims.Count > 0)
+        {
+            var damage = new Damage { Attacker = source };
+            damage.Victims.AddRange(victims);
+            ctx.LastDamage = damage;
+        }
+        else
+            ctx.LastDamage = null;
+    }
+
+    private void Open(SessionContext ctx, PendingEvent e)
+    {
+        var from = e.Source ?? ctx.CurrentPlayer;
+        e.Order.AddRange(InOrder(ctx, from));
+        ctx.Stack.Push(e);
+        Advance(ctx);
+    }
+
+    // крутит окна, пока кому-то не нужно ответить
+    private void Advance(SessionContext ctx)
+    {
+        while (ctx.Top is { } t)
+        {
+            var next = t.Order.FirstOrDefault(p => !t.Passed.Contains(p));
+
+            if (next == null)
+            {
+                Close(ctx);
                 continue;
             }
 
-            var drink = Reveal(ctx, card, () => TakeDrink(ctx));
-            Apply(p, drink);
-            results.Add((p, Math.Max(0, drink.Alcohol)));
+            if (next.IsOut || !HasResponse(ctx, next))
+            {
+                t.Passed.Add(next);   // отвечать нечем - пас автоматически
+                continue;
+            }
+
+            return;   // ждём игрока
+        }
+    }
+
+    private bool HasResponse(SessionContext ctx, Player p) =>
+        p.Hand.Any(c => (c.CardType.HasFlag(CardType.Sometimes) || c.CardType.HasFlag(CardType.Always)) &&
+                        CanUse(c, ctx, p));
+
+    // все спасовали: применяем событие
+    private void Close(SessionContext ctx)
+    {
+        var t = ctx.Stack.Pop();
+
+        if (!t.Cancelled)
+            t.Resolve?.Invoke(ctx);
+
+        if (t.Card != null)
+            t.Source!.Discard.Push(t.Card);
+
+        if (t.Then != null)
+        {
+            if (!t.Chained) FinishRoot(ctx, t);
+        }
+        else if (!t.Cancelled && ctx.Top != null)
+            ctx.Top.Passed.Clear();   // ответ сработал: у всех снова шанс ответить на исходное событие
+    }
+
+    // цепочка закончилась: выпивка по принуждению, последний шанс, и дальше по ходу
+    private void FinishRoot(SessionContext ctx, PendingEvent root)
+    {
+        var then = root.Then!;
+
+        while (ctx.ForcedDrinks.Count > 0)
+        {
+            var p = ctx.ForcedDrinks.Dequeue();
+            if (p.IsOut || p.DrinkMe.Count == 0) continue;
+
+            BeginDrink(ctx, p, p.DrinkMe.Pop(), then);
+            return;
         }
 
-        var best = results.Max(r => r.Strength);
-        contenders = results.Where(r => r.Strength == best).Select(r => r.Player).ToList();
+        if (root.Kind != PendingKind.Result && NeedsLastChance(ctx))
+        {
+            Open(ctx, new PendingEvent { Kind = PendingKind.Result, Then = then });
+            return;
+        }
 
-        // при ничьей дальше идут только те, кто не отключился
-        if (contenders.Count > 1)
-            contenders = contenders.Where(p => p.Alcohol < p.Fortitude).ToList();
+        if (root.Kind == PendingKind.Result)
+            ctx.LastDamage = null;   // последний шанс отыгран, урон забыт
+
+        then(ctx);
     }
 
-    if (contenders.Count == 0) return;
+    // кто-то вот-вот выбудет или получил урон: даём ещё один шанс ответить
+    private static bool NeedsLastChance(SessionContext ctx) =>
+        ctx.LastDamage != null ||
+        ctx.Players.Any(p => !p.IsOut && (p.Gold <= 0 || p.Alcohol >= p.Fortitude));
 
-    var winner = contenders[0];
-    foreach (var p in players.Where(p => p != winner))
+    // живые игроки по кругу, начиная с указанного
+    private static List<Player> InOrder(SessionContext ctx, Player from)
     {
-        var paid = Math.Min(p.Gold, 1);
-        p.Gold -= paid;
-        winner.Gold += paid;
+        var n = ctx.Players.Count;
+        var start = ctx.Players.IndexOf(from);
+        return Enumerable.Range(0, n)
+            .Select(i => ctx.Players[(start + i) % n])
+            .Where(p => !p.IsOut)
+            .ToList();
     }
-}
 
-private void CheckEliminations(SessionContext ctx)
-{
-    var active = ctx.Players.Where(p => !p.IsOut).ToList();
-    var passedOut = active.Where(p => p.Alcohol >= p.Fortitude).ToList();
-    var others = active.Except(passedOut).ToList();
+    // ============================================================
+    //  Проигрыш и конец хода
+    // ============================================================
 
-    // золото отключившегося: половина (вверх) трактиру, остальное поровну
-    foreach (var p in passedOut)
+    private void CheckEliminations(SessionContext ctx)
     {
-        var share = others.Count > 0 ? p.Gold / 2 / others.Count : 0;
-        foreach (var other in others) other.Gold += share;
-        p.Gold = 0;
+        var active = ctx.Players.Where(p => !p.IsOut).ToList();
+        var passedOut = active.Where(p => p.Alcohol >= p.Fortitude).ToList();
+        var others = active.Except(passedOut).ToList();
+
+        // золото отключившегося: половина (вверх) таверне, вторая поровну между оставшимися
+        foreach (var p in passedOut)
+        {
+            var share = others.Count > 0 ? p.Gold / 2 / others.Count : 0;
+            foreach (var other in others) other.Gold += share;
+            p.Gold = 0;
+        }
+
+        foreach (var p in active.Where(p => passedOut.Contains(p) || p.Gold <= 0))
+        {
+            p.IsOut = true;
+            while (p.DrinkMe.Count > 0)
+                ctx.Table.DrinkDiscard.Push(p.DrinkMe.Pop());
+        }
     }
 
-    foreach (var p in active.Where(p => passedOut.Contains(p) || p.Gold <= 0))
+    private void EndTurn(SessionContext ctx)
     {
-        p.IsOut = true;
-        while (p.DrinkMe.Count > 0)
-            ctx.Table.DrinkDiscard.Push(p.DrinkMe.Pop());
+        if (ctx.IsGameOver) return;
+
+        do ctx.CurrentIndex = (ctx.CurrentIndex + 1) % ctx.Players.Count;
+        while (ctx.CurrentPlayer.IsOut);
+
+        ctx.LastDamage = null;
+        ctx.Phase = Phase.DiscardAndDraw;
     }
-}
-
-private void EndTurn(SessionContext ctx)
-{
-    if (ctx.IsGameOver) return;
-
-    do ctx.CurrentIndex = (ctx.CurrentIndex + 1) % ctx.Players.Count;
-    while (ctx.CurrentPlayer.IsOut);
-
-    ctx.Phase = Phase.DiscardAndDraw;
-}
 }
