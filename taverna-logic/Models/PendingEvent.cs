@@ -2,40 +2,17 @@ using taverna_logic.Services;
 
 namespace taverna_logic.Models;
 
-public enum PendingKind
-{
-    Card, 
-    Drink, 
-    Gold, 
-    Bet,
-    Result
-}
+public enum PendingKind { Card, Drink, Gold, Bet, Result }
 
+// одна порция выпивки: у разделённой выпивки их две
 public class DrinkShare
 {
-    public Player Drinker { get; set; }
+    public required Player Drinker { get; set; }
     public int Alcohol { get; set; }
     public int Fortitude { get; set; }
     public bool Ignored { get; set; }
 }
 
-public class GamblingRound
-{
-    public List<Player> Players { get; } = new();
-    public HashSet<Player> Left { get; } = new();    // вышли из раунда
-    public Player? Leader { get; set; }              // у кого перевес
-    public int Pot { get; set; }                     // золото на кону
-    public bool Finished { get; set; }
-    public bool EndedByTips { get; set; }            // закончен картой "чаевые"
-    public Player? Winner { get; set; }
-}
-
-// кто и кому только что снизил Стойкость
-public class Damage
-{
-    public required Player Attacker { get; init; }
-    public List<Player> Victims { get; } = new();
-}
 // то, на что сейчас можно ответить картами "иногда" и "всегда"
 public class PendingEvent
 {
@@ -86,4 +63,29 @@ public class PendingEvent
         e.AddShare(drinker, alcohol, fortitude);
         return e;
     }
+}
+
+public class GamblingRound
+{
+    public List<Player> Players { get; } = new();
+    public HashSet<Player> Left { get; } = new();    // вышли из раунда
+    public Player? Leader { get; set; }              // у кого перевес
+    public int Pot { get; set; }                     // золото на кону
+    public bool Finished { get; set; }
+    public bool EndedByTips { get; set; }            // закончен картой "чаевые"
+    public Player? Winner { get; set; }
+
+    public Player? Turn { get; set; }                // чей сейчас ход в раунде
+    public HashSet<Player> Passed { get; } = new();  // кто спасовал после последнего контроля
+    public Player? Last { get; set; }                // кто ходил последним
+    public GambleRole LastRole { get; set; }         // какая карта дала контроль (WinningHand - особая)
+    public bool Ended { get; set; }                  // раунд уже закрывается
+    public Action<SessionContext>? Then { get; set; } // что делать после раунда
+}
+
+// кто и кому только что снизил Стойкость
+public class Damage
+{
+    public required Player Attacker { get; init; }
+    public List<Player> Victims { get; } = new();
 }

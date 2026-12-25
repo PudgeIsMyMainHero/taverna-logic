@@ -123,7 +123,7 @@ public static partial class DataSeed
             Amount = 6,
             Role = GambleRole.Start,
             ImagePath = "Zot/card_26.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanStart
         },
         new()
         {
@@ -134,7 +134,7 @@ public static partial class DataSeed
             Amount = 2,
             Role = GambleRole.Raise,
             ImagePath = "Zot/card_27.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanBet
         },
         new()
         {
@@ -142,9 +142,10 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».\nВы не можете играть эту карту, если последней картой контроля была Выигрышная рука.",
             Owner = CharacterType.Zot,
             CardType = CardType.Gambling,
+            Role = GambleRole.WinningHand,
             Amount = 2,
             ImagePath = "Zot/card_28.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanBet
         },
         new()
         {
@@ -152,8 +153,9 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».",
             Owner = CharacterType.Zot,
             CardType = CardType.Cheating,
+            Role = GambleRole.Control,
             ImagePath = "Zot/card_04.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanCheat
         },
         new()
         {
@@ -161,8 +163,9 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».",
             Owner = CharacterType.Zot,
             CardType = CardType.Cheating,
+            Role = GambleRole.Control,
             ImagePath = "Zot/card_05.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanCheat
         },
         new()
         {
@@ -170,8 +173,9 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».",
             Owner = CharacterType.Zot,
             CardType = CardType.Cheating,
+            Role = GambleRole.Control,
             ImagePath = "Zot/card_06.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanCheat
         },
         new()
         {
@@ -179,9 +183,10 @@ public static partial class DataSeed
             Description = "Даёт контроль над раундом «Азарта».\n- А так же -\nВыберите одного игрока в текущем раунде «Азарта», данная карта принуждает его покинуть раунд. Он не сможет больше играть карты «азарта» или «обмана» до конца этого раунда. Всё уже поставленное им Золото остаётся в игре.",
             Owner = CharacterType.Zot,
             CardType = CardType.Cheating,
+            Role = GambleRole.Kick,
             RequiresTarget = true,
             ImagePath = "Zot/card_09.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanKick
         },
         new()
         {

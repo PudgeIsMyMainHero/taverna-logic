@@ -109,7 +109,7 @@ public static partial class DataSeed
             Amount = 6,
             Role = GambleRole.Start,
             ImagePath = "Gerki/card_25.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanStart
         },
         new()
         {
@@ -120,7 +120,7 @@ public static partial class DataSeed
             Amount = 2,
             Role = GambleRole.Raise,
             ImagePath = "Gerki/card_26.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanBet
         },
         new()
         {
@@ -128,9 +128,10 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».\nВы не можете играть эту карту, если последней картой Контроля была Выигрышная рука.",
             Owner = CharacterType.Gerki,
             CardType = CardType.Gambling,
+            Role = GambleRole.WinningHand,
             Amount = 2,
             ImagePath = "Gerki/card_27.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanBet
         },
         new()
         {
@@ -138,8 +139,9 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».",
             Owner = CharacterType.Gerki,
             CardType = CardType.Cheating,
+            Role = GambleRole.Control,
             ImagePath = "Gerki/card_17.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanCheat
         },
         new()
         {
@@ -147,8 +149,9 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».",
             Owner = CharacterType.Gerki,
             CardType = CardType.Cheating,
+            Role = GambleRole.Control,
             ImagePath = "Gerki/card_18.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanCheat
         },
         new()
         {
@@ -156,9 +159,10 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».\n- А так же -\nВыберите одного игрока в текущем раунде «Азарта», данная карта принуждает его покинуть раунд. Он не сможет больше играть карты «азарта» или «обмана» до конца этого раунда. Всё уже поставленное им Золото остаётся в игре.",
             Owner = CharacterType.Gerki,
             CardType = CardType.Cheating,
+            Role = GambleRole.Kick,
             RequiresTarget = true,
             ImagePath = "Gerki/card_19.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanKick
         },
         new()
         {
@@ -166,8 +170,9 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».",
             Owner = CharacterType.Gerki,
             CardType = CardType.Cheating,
+            Role = GambleRole.Control,
             ImagePath = "Gerki/card_20.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanCheat
         },
         new()
         {

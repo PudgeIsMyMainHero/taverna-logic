@@ -2,13 +2,7 @@ using taverna_logic.Models;
 
 namespace taverna_logic.Services;
 
-public enum Phase 
-{ 
-    DiscardAndDraw, 
-    Action, 
-    OrderDrink, 
-    Drink 
-}
+public enum Phase { DiscardAndDraw, Action, OrderDrink, Drink, Gambling }
 
 public class SessionContext
 {
@@ -26,5 +20,6 @@ public class SessionContext
 
     public GamblingRound? Gambling { get; set; }
     public Queue<Player> ForcedDrinks { get; } = new();   // кто должен вскрыть выпивку
+    public Player? DrinkRoundBy { get; set; }             // карта просит: каждый вскрывает свою выпивку
     public Damage? LastDamage { get; set; }               // кто кому только что снизил Стойкость
 }

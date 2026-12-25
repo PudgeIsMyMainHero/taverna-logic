@@ -122,7 +122,7 @@ public static partial class DataSeed
             Amount = 6,
             Role = GambleRole.Start,
             ImagePath = "Fiona/card_26.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanStart
         },
         new()
         {
@@ -133,7 +133,7 @@ public static partial class DataSeed
             Amount = 2,
             Role = GambleRole.Raise,
             ImagePath = "Fiona/card_27.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanBet
         },
         new()
         {
@@ -141,9 +141,10 @@ public static partial class DataSeed
             Description = "Даёт Контроль над раундом «Азарта».\nВы не можете играть эту карту, если последней картой Контроля была Выигрышная рука.",
             Owner = CharacterType.Fiona,
             CardType = CardType.Gambling,
+            Role = GambleRole.WinningHand,
             Amount = 2,
             ImagePath = "Fiona/card_28.jpg",
-            CanPlay = NotYet   // TODO: азарт
+            CanPlay = CanBet
         },
 
         // ===================== ИНОГДА: азарт и золото =====================
@@ -324,5 +325,4 @@ public static partial class DataSeed
             Play = (c, me, t) => Reflect(c, me)
         },
     };
-
 }

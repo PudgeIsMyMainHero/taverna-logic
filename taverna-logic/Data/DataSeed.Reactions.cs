@@ -17,6 +17,7 @@ public static partial class DataSeed
     private static void FoldBet(SessionContext c, Player me)
     {
         c.Gambling!.Left.Add(me);
+        if (c.Gambling.Leader == me) c.Gambling.Leader = null;
         c.Top!.IgnoredBy.Add(me);      // ставка за меня не платится
     }
 
@@ -123,7 +124,7 @@ public static partial class DataSeed
     private static void FoldOrIgnoreDrink(SessionContext c, Player me)
     {
         if (Betting(c, me)) FoldBet(c, me);
-        else IgnoreDrink(c, me);
+        else if (MyShare(c, me) != null) IgnoreDrink(c, me);
     }
 
     // "жидкая храбрость": опьянение от выпивки идёт в Стойкость
@@ -208,4 +209,25 @@ public static partial class DataSeed
         if (c.LastDamage is { } d)
             DecreaseFortitude(d.Attacker, 2);
     }
+}
+
+public static partial class DataSeed
+{
+    // ---------- карты азарта: ход в раунде ----------
+
+    private static bool RoundTurn(SessionContext c, Player me) =>
+        c.Gambling is { Finished: false, Ended: false } g && g.Turn == me &&
+        !g.Left.Contains(me) && c.Stack.Count == 0;
+
+    // карты "азарта" нельзя играть после "Выигрышной руки", "шулерство" - можно
+    private static bool CanBet(SessionContext c, Player me) =>
+        RoundTurn(c, me) && c.Gambling!.LastRole != GambleRole.WinningHand;
+
+    private static bool CanStart(SessionContext c, Player me) => c.Gambling == null || CanBet(c, me);
+
+    private static bool CanCheat(SessionContext c, Player me) => RoundTurn(c, me);
+
+    private static bool CanKick(SessionContext c, Player me) =>
+        RoundTurn(c, me) &&
+        c.Gambling!.Players.Any(p => p != me && !p.IsOut && !c.Gambling.Left.Contains(p));
 }

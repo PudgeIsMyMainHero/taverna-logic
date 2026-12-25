@@ -4,7 +4,7 @@ using static taverna_logic.Services.DrinkRules;
 
 namespace taverna_logic.Services;
 
-public class GameService
+public partial class GameService
 {
     private const int HandSize = 7;
 
@@ -75,7 +75,8 @@ public class GameService
 
     public bool CanUse(CharacterCard card, SessionContext ctx, Player player)
     {
-        if (card.CardType.HasFlag(CardType.Action) &&
+        var inRound = ctx.Gambling is { Finished: false } && card.CardType.HasFlag(CardType.Gambling);
+        if (card.CardType.HasFlag(CardType.Action) && !inRound &&
             (player != ctx.CurrentPlayer || ctx.Phase != Phase.Action))
             return false;
 
@@ -342,6 +343,26 @@ public class GameService
         }
     }
 
+    // "Давайте выпьем за Богиню!": каждый вскрывает свою выпивку из общей колоды (пьянки сбрасываются)
+    private void GoddessRound(SessionContext ctx, PendingEvent e, Player source)
+    {
+        var round = NewDrinkRound(source);
+        foreach (var p in InOrder(ctx, source))
+        {
+            var card = TakeDrink(ctx);
+            while (card.IsEvent)
+            {
+                ctx.Table.DrinkDiscard.Push(card);
+                card = TakeDrink(ctx);
+            }
+
+            var drink = Reveal(ctx, card, () => TakeDrink(ctx));
+            round.AddShare(p, drink.Alcohol, drink.Fortitude);
+        }
+
+        Chain(ctx, e, round);
+    }
+
     private static PendingEvent NewDrinkRound(Player source)
     {
         var round = new PendingEvent { Kind = PendingKind.Drink, Source = source };
@@ -421,7 +442,8 @@ public class GameService
 
     // кто должен ответить прямо сейчас (null - никто не ждёт)
     public Player? WaitingFor(SessionContext ctx) =>
-        ctx.Top is { } t ? t.Order.FirstOrDefault(p => !t.Passed.Contains(p)) : null;
+        ctx.Top is { } t ? t.Order.FirstOrDefault(p => !t.Passed.Contains(p))
+        : ctx.Gambling is { Finished: false } g ? g.Turn : null;
 
     public void Pass(SessionContext ctx)
     {
@@ -457,7 +479,7 @@ public class GameService
 
         player.Hand.RemoveAt(handIndex);
         var e = NewCardEvent(ctx, card, player, target);
-        if (!window) e.Then = _ => { };   // игра по своей инициативе: сама становится началом цепочки
+        if (!window) e.Then = AfterFreePlay;   // игра по своей инициативе: сама становится началом цепочки
         Open(ctx, e);
     }
 
@@ -465,7 +487,18 @@ public class GameService
     {
         var e = PendingEvent.ForCard(ctx, card, source, target);
         e.DamageAtPlay = ctx.LastDamage;
-        e.Resolve = c => ResolveCard(c, e);
+        e.Resolve = card.Role is GambleRole.Start or GambleRole.Raise or GambleRole.Control
+                        or GambleRole.WinningHand or GambleRole.Kick
+            ? c => ResolveGamble(c, e)
+            : c =>
+            {
+                ResolveCard(c, e);
+                if (c.DrinkRoundBy is { } src)
+                {
+                    c.DrinkRoundBy = null;
+                    GoddessRound(c, e, src);
+                }
+            };
         return e;
     }
 
@@ -595,7 +628,7 @@ public class GameService
     // кто-то вот-вот выбудет или получил урон: даём ещё один шанс ответить
     private static bool NeedsLastChance(SessionContext ctx) =>
         ctx.LastDamage != null ||
-        ctx.Players.Any(p => !p.IsOut && (p.Gold <= 0 || p.Alcohol >= p.Fortitude));
+        ctx.Players.Any(p => !p.IsOut && ((p.Gold <= 0 && ctx.Gambling == null) || p.Alcohol >= p.Fortitude));
 
     // живые игроки по кругу, начиная с указанного
     private static List<Player> InOrder(SessionContext ctx, Player from)

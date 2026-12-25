@@ -1,0 +1,12 @@
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\bin\Debug\net10.0\XProtocol.deps.json
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\bin\Debug\net10.0\XProtocol.dll
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\bin\Debug\net10.0\XProtocol.pdb
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.GeneratedMSBuildEditorConfig.editorconfig
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.AssemblyInfoInputs.cache
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.AssemblyInfo.cs
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.csproj.CoreCompileInputs.cache
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.sourcelink.json
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.dll
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\refint\XProtocol.dll
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.pdb
+C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\ref\XProtocol.dll

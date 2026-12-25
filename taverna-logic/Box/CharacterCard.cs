@@ -21,7 +21,7 @@ public enum CharacterType { Deirdre, Fiona, Zot, Gerki }
 public enum Effect { None = 0, Fortitude = 1, Alcohol = 2, Gold = 4, DrinkChange = 8 }
 
 // роль карты в раунде азарта
-public enum GambleRole { None, Start, Raise, EndsRound }
+public enum GambleRole { None, Start, Raise, EndsRound, Control, WinningHand, Kick }
 
 public class CharacterCard : Card
 {

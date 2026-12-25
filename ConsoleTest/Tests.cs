@@ -156,6 +156,94 @@ public static class Tests
         Is("состязание: золото победителя", 9, ctx.Players[0].Gold);
         Is("состязание: золото проигравшего", 7, ctx.Players[1].Gold);
 
+        // ===== азарт =====
+        var none = new CharacterCard[0];
+
+        // 1. старт, все ставят, спасовали - стартовавший выигрывает банк
+        ctx = Setup(CharacterType.Fiona, CharacterType.Gerki, Phase.Action, new[] { C(CharacterType.Fiona, "Играете?") }, none);
+        svc.PlayAction(ctx, 0);
+        Is("азарт: раунд идёт", Phase.Gambling, ctx.Phase);
+        Is("азарт: банк", 2, ctx.Gambling!.Pot);
+        Is("азарт: ходит второй", 1, svc.WaitingFor(ctx)?.Index ?? -1);
+        svc.PassGambling(ctx, 1);
+        Is("азарт: победитель забрал банк", 9, ctx.Players[0].Gold);
+        Is("азарт: проигравший", 7, ctx.Players[1].Gold);
+        Is("азарт: после раунда заказ выпивки", Phase.OrderDrink, ctx.Phase);
+        Is("азарт: раунд очищен", true, ctx.Gambling == null);
+
+        // 2. шулерство перехватывает контроль
+        ctx = Setup(CharacterType.Fiona, CharacterType.Gerki, Phase.Action, new[] { C(CharacterType.Fiona, "Играете?") },
+            new[] { C(CharacterType.Gerki, "Ой... Я уронил") });
+        svc.PlayAction(ctx, 0);
+        svc.PlayGambling(ctx, 1, 0);
+        Is("шулер: ходит первый", 0, svc.WaitingFor(ctx)?.Index ?? -1);
+        svc.PassGambling(ctx, 0);
+        Is("шулер: выиграл золото", 9, ctx.Players[1].Gold);
+
+        // 3. после "Выигрышной руки" азарт играть нельзя
+        ctx = Setup(CharacterType.Fiona, CharacterType.Gerki, Phase.Action, new[] { C(CharacterType.Fiona, "Играете?"), C(CharacterType.Fiona, "Повышаю!") },
+            new[] { C(CharacterType.Gerki, "Выигрышная рука!") });
+        svc.PlayAction(ctx, 0);
+        svc.PlayGambling(ctx, 1, 0);
+        Is("козырь: Повышаю запрещено", false, svc.CanUse(ctx.Players[0].Hand[0], ctx, ctx.Players[0]));
+
+        // 4. повышение ставки
+        ctx = Setup(CharacterType.Fiona, CharacterType.Gerki, Phase.Action, new[] { C(CharacterType.Fiona, "Играете?") },
+            new[] { C(CharacterType.Gerki, "Повышаю!") });
+        svc.PlayAction(ctx, 0);
+        svc.PlayGambling(ctx, 1, 0);
+        Is("повышение: банк", 4, ctx.Gambling!.Pot);
+        svc.PassGambling(ctx, 0);
+        Is("повышение: выиграл повысивший", 10, ctx.Players[1].Gold);
+
+        // 4b. золото уходит из тайника
+        ctx = Setup(CharacterType.Gerki, CharacterType.Fiona, Phase.Action, new[] { C(CharacterType.Gerki, "Играете?") },
+            new[] { C(CharacterType.Fiona, "Отвали! Я полирую") });
+        svc.PlayAction(ctx, 0);
+        svc.PlayCard(ctx, 1, 0);
+        Is("выход со ставки: банк", 1, ctx.Gambling?.Pot ?? 1);
+        Is("выход со ставки: золото осталось", 8, ctx.Players[1].Gold);
+        Is("выход со ставки: раунд закончился", true, ctx.Gambling == null);
+        Is("выход со ставки: победитель", 8, ctx.Players[0].Gold);
+
+        // 5. чаевые: всё золото таверне
+        ctx = Setup(CharacterType.Gerki, CharacterType.Fiona, Phase.Action, new[] { C(CharacterType.Gerki, "Играете?") },
+            new[] { C(CharacterType.Fiona, "Ох, думаю, Служанка") });
+        svc.PlayAction(ctx, 0);
+        svc.PlayCard(ctx, 1, 0);
+        Is("чаевые: золото первого", 7, ctx.Players[0].Gold);
+        Is("чаевые: золото второго", 7, ctx.Players[1].Gold);
+        Is("чаевые: раунд закрыт", true, ctx.Gambling == null);
+
+        // 6. поймали шулера
+        ctx = Setup(CharacterType.Fiona, CharacterType.Gerki, Phase.Action,
+            new[] { C(CharacterType.Fiona, "Играете?"), C(CharacterType.Fiona, "Я считаю, что ты сжульничал") },
+            new[] { C(CharacterType.Gerki, "Ой... Я уронил") });
+        svc.PlayAction(ctx, 0);
+        svc.PlayGambling(ctx, 1, 0);
+        Is("поймали: ждём Фиону", 0, svc.WaitingFor(ctx)?.Index ?? -1);
+        svc.PlayCard(ctx, 0, 0);
+        Is("поймали: Фиона забрала банк", 9, ctx.Players[0].Gold);
+
+        // 7. "Стырил монету" и "Хм... ты думал, что победил"
+        ctx = Setup(CharacterType.Fiona, CharacterType.Gerki, Phase.Action, new[] { C(CharacterType.Fiona, "Играете?") },
+            new[] { C(CharacterType.Gerki, "Хм... Я знаю") });
+        svc.PlayAction(ctx, 0);
+        svc.PassGambling(ctx, 1);
+        Is("перехват выигрыша: ждём Герки", 1, svc.WaitingFor(ctx)?.Index ?? -1);
+        svc.PlayCard(ctx, 1, 0);
+        Is("перехват выигрыша: золото Герки", 9, ctx.Players[1].Gold);
+        Is("перехват выигрыша: золото Фионы", 7, ctx.Players[0].Gold);
+
+        // 8. "Давайте выпьем за Богиню!": у каждого своя выпивка
+        ctx = Setup(CharacterType.Deirdre, CharacterType.Zot, Phase.Action, new[] { C(CharacterType.Deirdre, "Давайте выпьем") }, new CharacterCard[0]);
+        ctx.Table.DrinkDeck.Push(D("Вино"));
+        ctx.Table.DrinkDeck.Push(D("Эль \"Дыхание дракона\""));
+        svc.PlayAction(ctx, 0);
+        Is("за Богиню: Дейрдре", 4, ctx.Players[0].Alcohol);
+        Is("за Богиню: Зот", 2, ctx.Players[1].Alcohol);
+        Is("за Богиню: этап заказа", Phase.OrderDrink, ctx.Phase);
+
         Console.WriteLine($"\nпройдено {ok}, провалено {bad}");
         if (bad > 0) Environment.Exit(1);
     }
