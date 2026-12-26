@@ -14,6 +14,7 @@ public class PlayerVM : Observable
     public string Stats { get; init; } = "";
     public string Cards { get; init; } = "";
     public string Marker { get; init; } = "";
+    public string Portrait { get; init; } = "";
     public bool IsOut { get; init; }
     public bool IsMe { get; init; }
     public bool IsCurrent { get; init; }
@@ -64,7 +65,7 @@ public class GameViewModel : Observable
         c.Disconnected += () => session.Post(() => { if (!gameOver) Status = "Соединение с сервером потеряно"; });
 
         // клиент мог получить первый снимок до создания этого экрана
-        var first = c.State.Ready ? c.State.Snapshot() : null;
+        var first = c.State.Ready ? c.State : null;
         if (first != null) Refresh(first);
     }
 
@@ -88,7 +89,7 @@ public class GameViewModel : Observable
     // ---------- что сейчас можно ----------
 
     private int Me => session.Client.State.MyIndex;
-    private bool Round => s is { Table.RoundActive: 1 };
+    private bool Round => s is { Table.RoundActive: true };
     private bool Window => s is { Stack.Count: > 0 };
 
     private bool MyTurnPhase(Phase phase) =>
@@ -127,11 +128,19 @@ public class GameViewModel : Observable
             Players.Add(new PlayerVM
             {
                 Index = i,
+                Portrait = (CharacterType)p.Character switch
+                {
+                    CharacterType.Fiona => "fiona.png",
+                    CharacterType.Gerki => "gerki.png",
+                    CharacterType.Deirdre => "deirdre.png",
+                    CharacterType.Zot => "zot.png",
+                    _ => ""
+                },
                 Title = $"{NameOf(i)} — {LoginViewModel.TitleOf((CharacterType)p.Character)}" + (i == Me ? " (вы)" : ""),
                 Stats = $"Золото {p.Gold} · Стойкость {p.Fortitude} · Опьянение {p.Alcohol}",
                 Cards = $"рука {p.HandCount} · колода {p.DeckCount} · сброс {p.DiscardCount} · выпивка {p.DrinkCount}",
-                Marker = p.IsOut == 1 ? "выбыл" : s.Waiting == i ? "ответ…" : (!Window && !Round && s.Table.Current == i) ? "ходит" : "",
-                IsOut = p.IsOut == 1,
+                Marker = p.IsOut ? "выбыл" : s.Waiting == i ? "ответ…" : (!Window && !Round && s.Table.Current == i) ? "ходит" : "",
+                IsOut = p.IsOut,
                 IsMe = i == Me,
                 IsCurrent = s.Table.Current == i,
                 Click = new RelayCommand(() => ClickPlayer(idx))
@@ -161,7 +170,7 @@ public class GameViewModel : Observable
             ? ""
             : "На столе: " + string.Join(" → ", s.Stack.Select(e => Describe(e, NameOf)));
         TableText = $"Колода выпивки {s.Table.DrinkDeck} · сброс {s.Table.DrinkDiscard}" +
-                    (Round ? $" · РАУНД АЗАРТА: банк {s.Table.Pot}, перевес {(s.Table.Leader == 255 ? "ни у кого" : NameOf(s.Table.Leader))}" : "");
+                    (Round ? $" · РАУНД АЗАРТА: банк {s.Table.Pot}, перевес {(s.Table.Leader == -1 ? "ни у кого" : NameOf(s.Table.Leader))}" : "");
 
         GameOver = s.IsOver;
         Status = StatusLine(NameOf);
@@ -192,7 +201,7 @@ public class GameViewModel : Observable
     private string StatusLine(Func<int, string> nameOf)
     {
         if (s!.IsOver)
-            return s.Table.Winner == 255 ? "Игра окончена: ничья" : $"Игра окончена. Победил {nameOf(s.Table.Winner)}!";
+            return s.Table.Winner == -1 ? "Игра окончена: ничья" : $"Игра окончена. Победил {nameOf(s.Table.Winner)}!";
         if (Window)
             return s.Waiting == Me ? "Вы можете ответить на карту или пасовать" : $"Ждём ответа: {nameOf(s.Waiting)}";
         if (Round)
@@ -258,7 +267,7 @@ public class GameViewModel : Observable
 
         if (pending is { } p)
         {
-            if (s.Players[index] is not { IsOut: 0 }) { LastError = "Этот игрок выбыл"; return; }
+            if (s.Players[index] is not { IsOut: false }) { LastError = "Этот игрок выбыл"; return; }
             if (index == Me && !p.Card.CanTargetSelf) { LastError = "Нужно выбрать другого игрока"; return; }
             if (p.Kind == CommandKind.Gamble && (s.Table.LeftMask & (1 << index)) != 0)
             {
@@ -283,12 +292,12 @@ public class GameViewModel : Observable
     {
         var indexes = marked.OrderBy(i => i).ToList();
         marked.Clear();
-        Send(Packets.Command(CommandKind.Discard, indexes: indexes));
+        Send(Packets.Command(CommandKind.Discard, discardIndexes: indexes));
     }
 
     private async void Send(XPacket command)
     {
-        try { await session.Client.SendCommandAsync(command); }
+        try { await session.Client.SendAsync(command); }
         catch (Exception e) { LastError = $"Не удалось отправить: {e.Message}"; }
     }
 }

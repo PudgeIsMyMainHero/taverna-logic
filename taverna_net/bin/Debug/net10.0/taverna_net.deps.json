@@ -1,0 +1,56 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "taverna_net/1.0.0": {
+        "dependencies": {
+          "XProtocol": "1.0.0",
+          "taverna-logic": "1.0.0"
+        },
+        "runtime": {
+          "taverna_net.dll": {}
+        }
+      },
+      "taverna-logic/1.0.0": {
+        "runtime": {
+          "taverna-logic.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "XProtocol/1.0.0": {
+        "dependencies": {
+          "taverna-logic": "1.0.0"
+        },
+        "runtime": {
+          "XProtocol.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "taverna_net/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "taverna-logic/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "XProtocol/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

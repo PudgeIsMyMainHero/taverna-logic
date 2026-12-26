@@ -2,11 +2,15 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "taverna-logic", "taverna-logic\taverna-logic.csproj", "{647175F2-E3AB-446A-8338-DA094018E3F2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConsoleTest", "ConsoleTest\ConsoleTest.csproj", "{68C668AD-5581-46BF-B5CA-8024436D5E82}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XProtocol", "XProtocol\XProtocol.csproj", "{9424C10B-EA79-43C1-A37A-E1563995B08A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "taverna_ui", "taverna_ui\taverna_ui.csproj", "{D3110C38-BFEB-4B09-9E19-9A7456377ADF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "taverna_maui", "taverna_maui\taverna_maui.csproj", "{25A4688B-6775-419B-B4A0-BC4086B9CF62}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "taverna_net", "taverna_net\taverna_net.csproj", "{DC41D4F4-9AC3-4D17-9907-7A971BCD3B58}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "taverna_server", "taverna_server\taverna_server.csproj", "{8BD5798F-D8F9-43C6-82D8-74C384BFC30E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -18,10 +22,6 @@ Global
 		{647175F2-E3AB-446A-8338-DA094018E3F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{647175F2-E3AB-446A-8338-DA094018E3F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{647175F2-E3AB-446A-8338-DA094018E3F2}.Release|Any CPU.Build.0 = Release|Any CPU
-		{68C668AD-5581-46BF-B5CA-8024436D5E82}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{68C668AD-5581-46BF-B5CA-8024436D5E82}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{68C668AD-5581-46BF-B5CA-8024436D5E82}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{68C668AD-5581-46BF-B5CA-8024436D5E82}.Release|Any CPU.Build.0 = Release|Any CPU
 		{9424C10B-EA79-43C1-A37A-E1563995B08A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{9424C10B-EA79-43C1-A37A-E1563995B08A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9424C10B-EA79-43C1-A37A-E1563995B08A}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -30,5 +30,17 @@ Global
 		{D3110C38-BFEB-4B09-9E19-9A7456377ADF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D3110C38-BFEB-4B09-9E19-9A7456377ADF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D3110C38-BFEB-4B09-9E19-9A7456377ADF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{25A4688B-6775-419B-B4A0-BC4086B9CF62}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{25A4688B-6775-419B-B4A0-BC4086B9CF62}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{25A4688B-6775-419B-B4A0-BC4086B9CF62}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{25A4688B-6775-419B-B4A0-BC4086B9CF62}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DC41D4F4-9AC3-4D17-9907-7A971BCD3B58}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DC41D4F4-9AC3-4D17-9907-7A971BCD3B58}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DC41D4F4-9AC3-4D17-9907-7A971BCD3B58}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DC41D4F4-9AC3-4D17-9907-7A971BCD3B58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8BD5798F-D8F9-43C6-82D8-74C384BFC30E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8BD5798F-D8F9-43C6-82D8-74C384BFC30E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8BD5798F-D8F9-43C6-82D8-74C384BFC30E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8BD5798F-D8F9-43C6-82D8-74C384BFC30E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

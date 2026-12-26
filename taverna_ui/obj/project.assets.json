@@ -4,12 +4,26 @@
     "net10.0": {
       "taverna-logic/1.0.0": {
         "type": "project",
-        "framework": ".NETCoreApp,Version=v10.0",
+        "framework": ".NETCoreApp,Version=v9.0",
         "compile": {
           "bin/placeholder/taverna-logic.dll": {}
         },
         "runtime": {
           "bin/placeholder/taverna-logic.dll": {}
+        }
+      },
+      "taverna_net/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "XProtocol": "1.0.0",
+          "taverna-logic": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/taverna_net.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/taverna_net.dll": {}
         }
       },
       "XProtocol/1.0.0": {
@@ -33,6 +47,11 @@
       "path": "../taverna-logic/taverna-logic.csproj",
       "msbuildProject": "../taverna-logic/taverna-logic.csproj"
     },
+    "taverna_net/1.0.0": {
+      "type": "project",
+      "path": "../taverna_net/taverna_net.csproj",
+      "msbuildProject": "../taverna_net/taverna_net.csproj"
+    },
     "XProtocol/1.0.0": {
       "type": "project",
       "path": "../XProtocol/XProtocol.csproj",
@@ -42,7 +61,8 @@
   "projectFileDependencyGroups": {
     "net10.0": [
       "XProtocol >= 1.0.0",
-      "taverna-logic >= 1.0.0"
+      "taverna-logic >= 1.0.0",
+      "taverna_net >= 1.0.0"
     ]
   },
   "packageFolders": {
@@ -81,6 +101,9 @@
           "projectReferences": {
             "C:\\University\\taverna-logic\\taverna-logic\\taverna-logic.csproj": {
               "projectPath": "C:\\University\\taverna-logic\\taverna-logic\\taverna-logic.csproj"
+            },
+            "C:\\University\\taverna-logic\\taverna_net\\taverna_net.csproj": {
+              "projectPath": "C:\\University\\taverna-logic\\taverna_net\\taverna_net.csproj"
             },
             "C:\\University\\taverna-logic\\XProtocol\\XProtocol.csproj": {
               "projectPath": "C:\\University\\taverna-logic\\XProtocol\\XProtocol.csproj"

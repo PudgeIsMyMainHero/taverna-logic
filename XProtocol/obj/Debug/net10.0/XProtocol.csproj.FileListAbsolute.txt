@@ -10,3 +10,19 @@ C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProto
 C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\refint\XProtocol.dll
 C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\XProtocol.pdb
 C:\University\oris_dz1\Homework_13 (protocol)\XProtocol\obj\Debug\net10.0\ref\XProtocol.dll
+C:\University\taverna-logic\XProtocol\bin\Debug\net10.0\XProtocol.deps.json
+C:\University\taverna-logic\XProtocol\bin\Debug\net10.0\XProtocol.dll
+C:\University\taverna-logic\XProtocol\bin\Debug\net10.0\XProtocol.pdb
+C:\University\taverna-logic\XProtocol\bin\Debug\net10.0\taverna-logic.dll
+C:\University\taverna-logic\XProtocol\bin\Debug\net10.0\taverna-logic.pdb
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.csproj.AssemblyReference.cache
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.GeneratedMSBuildEditorConfig.editorconfig
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.AssemblyInfoInputs.cache
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.AssemblyInfo.cs
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.csproj.CoreCompileInputs.cache
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.sourcelink.json
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.csproj.Up2Date
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.dll
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\refint\XProtocol.dll
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\XProtocol.pdb
+C:\University\taverna-logic\XProtocol\obj\Debug\net10.0\ref\XProtocol.dll

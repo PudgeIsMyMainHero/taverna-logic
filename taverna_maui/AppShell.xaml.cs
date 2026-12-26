@@ -1,4 +1,4 @@
-﻿namespace MauiApp1;
+﻿namespace taverna_maui;
 
 public partial class AppShell : Shell
 {

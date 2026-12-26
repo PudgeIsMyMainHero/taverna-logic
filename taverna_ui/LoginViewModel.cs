@@ -1,5 +1,4 @@
 using taverna_logic;
-using taverna_net;
 
 namespace taverna_ui;
 
@@ -20,7 +19,6 @@ public class LoginViewModel : Observable
     private readonly AppSession session;
     private string name = "Игрок";
     private CharacterOption selectedCharacter = AllCharacters[0];
-    private int playersCount = 2;
     private string status = "";
     private string lobbyText = "";
     private bool busy;
@@ -28,20 +26,21 @@ public class LoginViewModel : Observable
     public LoginViewModel(AppSession session)
     {
         this.session = session;
-        HostCommand = new RelayCommand(() => _ = ConnectAsync(host: true), () => !Busy);
-        JoinCommand = new RelayCommand(() => _ = ConnectAsync(host: false), () => !Busy);
+        ConnectCommand = new RelayCommand(() => _ = ConnectAsync(), () => !Busy);
 
         session.Client.LobbyChanged += () => session.Post(OnLobby);
-        session.Client.ErrorReceived += (_, text) => session.Post(() => Status = text);
+        session.Client.ErrorReceived += (_, text) => session.Post(() =>
+        {
+            Status = text;
+            Busy = false;   // имя или персонаж заняты - можно поправить и нажать ещё раз
+        });
         session.Client.Disconnected += () => session.Post(() => { if (!session.Client.GameStarted) Status = "Соединение потеряно"; });
     }
 
     public CharacterOption[] Characters => AllCharacters;
-    public int[] PlayerCounts { get; } = { 2, 3, 4 };
 
     public string Name { get => name; set => Set(ref name, value); }
     public CharacterOption SelectedCharacter { get => selectedCharacter; set => Set(ref selectedCharacter, value); }
-    public int PlayersCount { get => playersCount; set => Set(ref playersCount, value); }
     public string Status { get => status; private set => Set(ref status, value); }
     public string LobbyText { get => lobbyText; private set => Set(ref lobbyText, value); }
 
@@ -50,39 +49,31 @@ public class LoginViewModel : Observable
         get => busy;
         private set
         {
-            if (!Set(ref busy, value)) return;
-            HostCommand.Refresh();
-            JoinCommand.Refresh();
+            if (Set(ref busy, value)) ConnectCommand.Refresh();
         }
     }
 
-    public RelayCommand HostCommand { get; }   // создать игру: сервер запускается в этом приложении
-    public RelayCommand JoinCommand { get; }   // присоединиться к игре, которую создали в другом окне
+    public RelayCommand ConnectCommand { get; }
 
     public event Action? GameStarted;
 
-    private async Task ConnectAsync(bool host)
+    private async Task ConnectAsync()
     {
         if (string.IsNullOrWhiteSpace(Name)) { Status = "Введите имя"; return; }
 
         Busy = true;
-        Status = host ? "Запускаем игру..." : "Подключаемся...";
+        Status = "Подключаемся...";
         try
         {
-            if (host)
-            {
-                var server = new GameServer(PlayersCount);
-                var run = server.RunAsync(AppSession.Port, session.Cts.Token);
-                if (run.IsFaulted) throw run.Exception!.InnerException!;   // например, порт уже занят
-                session.Server = server;
-            }
+            if (!session.Client.IsConnected)
+                await session.Client.ConnectAsync(AppSession.Host, AppSession.Port);
 
-            await session.Client.ConnectAsync(AppSession.Host, AppSession.Port, Name.Trim(), SelectedCharacter.Type);
+            await session.Client.JoinAsync(Name.Trim(), SelectedCharacter.Type);
             Status = "Ждём остальных игроков...";
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            Status = host ? $"Не удалось создать игру: {e.Message}" : "Игра не найдена. Сначала создайте её в другом окне.";
+            Status = "Сервер не найден. Сначала запустите серверный проект (taverna_server).";
             Busy = false;
         }
     }

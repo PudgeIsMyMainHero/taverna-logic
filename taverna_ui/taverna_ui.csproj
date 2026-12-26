@@ -8,6 +8,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\taverna-logic\taverna-logic.csproj" />
+      <ProjectReference Include="..\taverna_net\taverna_net.csproj" />
       <ProjectReference Include="..\XProtocol\XProtocol.csproj" />
     </ItemGroup>
 

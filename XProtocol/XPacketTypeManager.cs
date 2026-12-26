@@ -16,11 +16,7 @@ namespace XProtocol
             RegisterType(XPacketType.Lobby, 3, 1);
             RegisterType(XPacketType.Command, 4, 0);
             RegisterType(XPacketType.Error, 5, 0);
-            RegisterType(XPacketType.PlayerState, 6, 0);
-            RegisterType(XPacketType.HandState, 6, 1);
-            RegisterType(XPacketType.TableState, 6, 2);
-            RegisterType(XPacketType.StackState, 6, 3);
-            RegisterType(XPacketType.StateEnd, 6, 4);
+            RegisterType(XPacketType.State, 6, 0);
         }
 
         public static void RegisterType(XPacketType type, byte btype, byte bsubtype)

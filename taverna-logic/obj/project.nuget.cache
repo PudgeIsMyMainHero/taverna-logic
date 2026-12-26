@@ -1,8 +1,12 @@
 {
   "version": 2,
-  "dgSpecHash": "0DqQER2KGpM=",
+  "dgSpecHash": "Vy1e2V3SWxk=",
   "success": true,
   "projectFilePath": "C:\\University\\taverna-logic\\taverna-logic\\taverna-logic.csproj",
-  "expectedPackageFiles": [],
+  "expectedPackageFiles": [
+    "C:\\Users\\svars\\.nuget\\packages\\microsoft.netcore.app.ref\\9.0.20\\microsoft.netcore.app.ref.9.0.20.nupkg.sha512",
+    "C:\\Users\\svars\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\9.0.20\\microsoft.windowsdesktop.app.ref.9.0.20.nupkg.sha512",
+    "C:\\Users\\svars\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\9.0.20\\microsoft.aspnetcore.app.ref.9.0.20.nupkg.sha512"
+  ],
   "logs": []
 }
