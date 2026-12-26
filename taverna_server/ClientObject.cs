@@ -4,7 +4,6 @@ using taverna_net;
 
 namespace taverna_server;
 
-// Одно подключение: читает пакеты своего игрока и передаёт их серверу (как ClientObject в примере с Metanit)
 public class ClientObject
 {
     private readonly TcpClient client;

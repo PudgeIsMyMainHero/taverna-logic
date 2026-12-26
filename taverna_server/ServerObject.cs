@@ -11,7 +11,6 @@ public class ServerObject
 {
     private readonly GameService svc = new();
     private readonly List<ClientObject> clients = new();
-    private readonly SemaphoreSlim gate = new(1, 1);
     private readonly int playersNeeded;
     private TcpListener? listener;
     private SessionContext? ctx;
@@ -51,7 +50,6 @@ public class ServerObject
 
     public async Task HandleAsync(ClientObject client, XPacket packet)
     {
-        await gate.WaitAsync();
         try
         {
             switch (XPacketTypeManager.GetTypeFromPacket(packet))
@@ -77,9 +75,8 @@ public class ServerObject
                     break;
             }
         }
-        finally
+        catch
         {
-            gate.Release();
         }
     }
 
@@ -134,7 +131,12 @@ public class ServerObject
 
     private static async Task SendAsync(ClientObject client, XPacket packet)
     {
-        try { await Wire.WriteAsync(client.Stream, packet); }
-        catch (Exception e) when (e is IOException or ObjectDisposedException) { }   // игрок отвалился
+        try
+        {
+            await Wire.WriteAsync(client.Stream, packet);
+        }
+        catch (Exception e)
+        {
+        }
     }
 }
