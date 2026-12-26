@@ -100,8 +100,6 @@ public class GameViewModel : Observable
     public string LastCardName => s?.LastPlayed?.Name ?? "";
     public string LastCardBy { get; private set; } = "";
     public bool HasLastCard => s?.LastPlayed != null;
-
-    // выпивка, раскрытая последней (с прицепами)
     public ObservableCollection<DrinkVM> RevealedDrinks { get; } = new();
     public bool HasRevealedDrinks => RevealedDrinks.Count > 0;
 

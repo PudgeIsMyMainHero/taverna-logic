@@ -14,7 +14,7 @@ public class ClientObject
     public string Id { get; } = Guid.NewGuid().ToString();
     public string Name { get; set; } = "";
     public CharacterType Character { get; set; }
-    public int Index { get; set; } = -1;     // номер игрока в партии; -1 - ещё не вошёл
+    public int Index { get; set; } = -1;
 
     public ClientObject(TcpClient client, ServerObject server)
     {
@@ -30,7 +30,7 @@ public class ClientObject
             while (true)
             {
                 var packet = await Wire.ReadAsync(Stream);
-                if (packet == null) break;       // клиент закрыл соединение
+                if (packet == null) break;
                 await server.HandleAsync(this, packet);
             }
         }

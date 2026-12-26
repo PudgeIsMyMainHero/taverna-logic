@@ -36,12 +36,6 @@ public class GameClient
     // войти в игру; если сервер отказал (имя или персонаж заняты), можно вызвать ещё раз с другими данными
     public Task JoinAsync(string name, CharacterType character) => SendAsync(Packets.Join(name, character));
 
-    public async Task ConnectAsync(string host, int port, string name, CharacterType character)
-    {
-        await ConnectAsync(host, port);
-        await JoinAsync(name, character);
-    }
-
     public async Task SendAsync(XPacket packet)
     {
         await sendLock.WaitAsync();
@@ -49,7 +43,6 @@ public class GameClient
         finally { sendLock.Release(); }
     }
 
-    public void Close() => tcp?.Close();
 
     private async Task ReceiveAsync()
     {
@@ -81,7 +74,6 @@ public class GameClient
                 }
             }
         }
-        catch (Exception e) when (e is IOException or ObjectDisposedException or SocketException) { }
         catch (Exception e)
         {
             // пакет пришёл, но разобрать его не вышло (например, сервер и клиент собраны из разных версий)

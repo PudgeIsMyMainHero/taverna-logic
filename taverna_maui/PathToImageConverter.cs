@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace taverna_maui;
 
-// "Fiona/card_26.jpg" -> картинка из Resources/Raw (если файла нет, карта показывается без картинки)
 public class PathToImageConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

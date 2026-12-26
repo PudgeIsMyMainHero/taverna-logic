@@ -2,9 +2,6 @@ using XProtocol;
 
 namespace taverna_net;
 
-// TCP - это поток байтов без границ, поэтому перед каждым пакетом пишем его длину (2 байта).
-// Сам пакет шифруется целиком твоим XProtocolEncryptor (Rijndael).
-// XPacket.Encrypt() не используем: он кладёт шифр в одно поле, а там максимум 255 байт, и состояние игры не влезает.
 public static class Wire
 {
     public static async Task WriteAsync(Stream stream, XPacket packet)

@@ -8,7 +8,7 @@ namespace taverna_server;
 // Принимает пакет Command от игрока и вызывает GameService. Индекс игрока берётся из соединения, а не из пакета.
 public static class CommandHandler
 {
-    // null - команда выполнена, иначе текст ошибки
+
     public static string? Handle(GameService svc, SessionContext ctx, int me, XPacket packet)
     {
         if (XPacketTypeManager.GetTypeFromPacket(packet) != XPacketType.Command)

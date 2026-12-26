@@ -73,7 +73,7 @@ public class LoginViewModel : Observable
         }
         catch (Exception)
         {
-            Status = "Сервер не найден. Сначала запустите серверный проект (taverna_server).";
+            Status = "Сервер не найден. Сначала запустите сервер";
             Busy = false;
         }
     }
