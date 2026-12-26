@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("taverna_ui")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5fb556e48db56f6eda3d7150968c479274950e49")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7c52cdf9761a4b8c8e3edf5ab7bdb926927a6fe7")]
 [assembly: System.Reflection.AssemblyProductAttribute("taverna_ui")]
 [assembly: System.Reflection.AssemblyTitleAttribute("taverna_ui")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

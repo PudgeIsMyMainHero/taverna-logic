@@ -30,6 +30,16 @@ public class HandCardVM : Observable
     public bool Playable { get; init; }
     public bool Marked { get; init; }          // отмечена на сброс
     public RelayCommand Click { get; init; } = null!;
+    public RelayCommand Hover { get; init; } = null!;     // курсор над картой - показать её крупно
+    public RelayCommand Unhover { get; init; } = null!;
+}
+
+public class DrinkVM
+{
+    public string Name { get; init; } = "";
+    public string ImagePath { get; init; } = "";
+    public RelayCommand Hover { get; init; } = null!;
+    public RelayCommand Unhover { get; init; } = null!;
 }
 
 public class GameViewModel : Observable
@@ -47,6 +57,12 @@ public class GameViewModel : Observable
     private string tableText = "";
     private string hint = "";
     private bool gameOver;
+
+    // крупный просмотр карты по наведению
+    private string previewPath = "";
+    private string previewName = "";
+    private string potText = "";
+    private bool isRound;
 
     public GameViewModel(AppSession session)
     {
@@ -79,6 +95,40 @@ public class GameViewModel : Observable
     public string Hint { get => hint; private set => Set(ref hint, value); }
     public bool GameOver { get => gameOver; private set => Set(ref gameOver, value); }
 
+    // последняя сыгранная карта приходит с сервера и остаётся на столе, пока не сыграют новую
+    public string LastCardImagePath => s?.LastPlayed?.ImagePath ?? "";
+    public string LastCardName => s?.LastPlayed?.Name ?? "";
+    public string LastCardBy { get; private set; } = "";
+    public bool HasLastCard => s?.LastPlayed != null;
+
+    // выпивка, раскрытая последней (с прицепами)
+    public ObservableCollection<DrinkVM> RevealedDrinks { get; } = new();
+    public bool HasRevealedDrinks => RevealedDrinks.Count > 0;
+
+    public bool IsRound { get => isRound; private set => Set(ref isRound, value); }
+    public string PotText { get => potText; private set => Set(ref potText, value); }
+
+    public string PreviewImagePath { get => previewPath; private set => Set(ref previewPath, value); }
+    public string PreviewName { get => previewName; private set => Set(ref previewName, value); }
+    public bool HasPreview => previewPath != "";
+
+    public RelayCommand ShowLastCommand => new(() => ShowPreview(LastCardImagePath, LastCardName));
+    public RelayCommand HidePreviewCommand => new(HidePreview);
+
+    public void ShowPreview(string path, string name)
+    {
+        PreviewImagePath = path;
+        PreviewName = name;
+        Raise(nameof(HasPreview));
+    }
+
+    public void HidePreview()
+    {
+        PreviewImagePath = "";
+        PreviewName = "";
+        Raise(nameof(HasPreview));
+    }
+
     public RelayCommand DiscardCommand { get; }
     public RelayCommand SkipCommand { get; }
     public RelayCommand CarouseCommand { get; }
@@ -106,6 +156,7 @@ public class GameViewModel : Observable
 
     public void Refresh(ClientState snapshot)
     {
+        if (s != null && s.Hand.Count != snapshot.Hand.Count) HidePreview();   // карта ушла - курсор над ней уже не держим
         s = snapshot;
         if (pending != null && (s.Hand.Count <= pending.Value.Hand || s.Hand[pending.Value.Hand].Card != pending.Value.Card))
             pending = null;   // рука изменилась, выбор цели устарел
@@ -161,16 +212,42 @@ public class GameViewModel : Observable
                 ImagePath = h.Card.ImagePath,
                 Playable = h.Playable,
                 Marked = marked.Contains(i),
-                Click = new RelayCommand(() => ClickCard(idx))
+                Click = new RelayCommand(() => ClickCard(idx)),
+                Hover = new RelayCommand(() => ShowPreview(h.Card.ImagePath, h.Card.Name)),
+                Unhover = new RelayCommand(HidePreview)
             });
         }
+
+        // последняя сыгранная карта и раскрытая выпивка
+        LastCardBy = s.LastPlayed != null && s.LastPlayedBy >= 0 ? "Сыграл: " + NameOf(s.LastPlayedBy) : "";
+        Raise(nameof(LastCardBy));
+        Raise(nameof(LastCardImagePath)); Raise(nameof(LastCardName)); Raise(nameof(HasLastCard));
+
+        RevealedDrinks.Clear();
+        foreach (var d in s.RevealedDrinks)
+        {
+            var name = d.Name;
+            var path = "Drinks/" + d.ImagePath;   // в DataSeed путь без папки, а файлы лежат в Resources/Raw/Drinks
+            RevealedDrinks.Add(new DrinkVM
+            {
+                Name = name,
+                ImagePath = path,
+                Hover = new RelayCommand(() => ShowPreview(path, name)),
+                Unhover = new RelayCommand(HidePreview)
+            });
+        }
+        Raise(nameof(HasRevealedDrinks));
+
+        IsRound = Round;
+        PotText = Round
+            ? $"Банк: {s.Table.Pot}\nПеревес: {(s.Table.Leader == -1 ? "ни у кого" : NameOf(s.Table.Leader))}"
+            : "";
 
         // стек, раунд азарта, стол
         StackText = s.Stack.Count == 0
             ? ""
-            : "На столе: " + string.Join(" → ", s.Stack.Select(e => Describe(e, NameOf)));
-        TableText = $"Колода выпивки {s.Table.DrinkDeck} · сброс {s.Table.DrinkDiscard}" +
-                    (Round ? $" · РАУНД АЗАРТА: банк {s.Table.Pot}, перевес {(s.Table.Leader == -1 ? "ни у кого" : NameOf(s.Table.Leader))}" : "");
+            : string.Join("\n↳ ", s.Stack.Select(e => Describe(e, NameOf)));
+        TableText = $"Колода выпивки: {s.Table.DrinkDeck}\nСброс выпивки: {s.Table.DrinkDiscard}";
 
         GameOver = s.IsOver;
         Status = StatusLine(NameOf);

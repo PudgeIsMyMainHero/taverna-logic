@@ -232,10 +232,11 @@ public partial class GameService
     private void BeginDrink(SessionContext ctx, Player drinker, DrinkCard card, Action<SessionContext> then)
     {
         PendingEvent e;
+        ctx.RevealedDrinks.Clear();
 
         if (card.IsEvent)
         {
-            ctx.Table.DrinkDiscard.Push(card);
+            ShowAndDiscard(ctx, card);
             e = new PendingEvent { Kind = PendingKind.Drink, Source = drinker, IsEvent = true };
             var self = e;
             e.Resolve = c => RunEvent(c, self, card.Event);
@@ -252,10 +253,18 @@ public partial class GameService
     }
 
     // складывает выпивку вместе со всеми "прицепами" и отправляет карты в сброс
+    // раскрытая выпивка уходит в сброс, а клиентам остаётся её показать
+    private static void ShowAndDiscard(SessionContext ctx, DrinkCard card)
+    {
+        ctx.Table.DrinkDiscard.Push(card);
+        ctx.RevealedDrinks.Add(card);
+        if (ctx.RevealedDrinks.Count > 8) ctx.RevealedDrinks.RemoveAt(0);
+    }
+
     private (int Alcohol, int Fortitude) Reveal(SessionContext ctx, DrinkCard card, Func<DrinkCard?> next)
     {
         int alcohol = card.Alcohol, fortitude = card.FortitudeChange;
-        ctx.Table.DrinkDiscard.Push(card);
+        ShowAndDiscard(ctx, card);
 
         var current = card;
         while (current.HasChaser)
@@ -263,7 +272,7 @@ public partial class GameService
             var chaser = next();
             if (chaser is null) break;
 
-            ctx.Table.DrinkDiscard.Push(chaser);
+            ShowAndDiscard(ctx, chaser);
             if (chaser.IsEvent) break;   // пьянка вместо прицепа не действует
 
             alcohol += chaser.Alcohol;
@@ -302,7 +311,7 @@ public partial class GameService
                 var card = TakeDrink(ctx);
                 while (card.IsEvent)
                 {
-                    ctx.Table.DrinkDiscard.Push(card);
+                    ShowAndDiscard(ctx, card);
                     card = TakeDrink(ctx);
                 }
 
@@ -325,7 +334,7 @@ public partial class GameService
 
                     if (own.IsEvent)
                     {
-                        ctx.Table.DrinkDiscard.Push(own);
+                        ShowAndDiscard(ctx, own);
                         continue;
                     }
 
@@ -346,13 +355,14 @@ public partial class GameService
     // "Давайте выпьем за Богиню!": каждый вскрывает свою выпивку из общей колоды (пьянки сбрасываются)
     private void GoddessRound(SessionContext ctx, PendingEvent e, Player source)
     {
+        ctx.RevealedDrinks.Clear();
         var round = NewDrinkRound(source);
         foreach (var p in InOrder(ctx, source))
         {
             var card = TakeDrink(ctx);
             while (card.IsEvent)
             {
-                ctx.Table.DrinkDiscard.Push(card);
+                ShowAndDiscard(ctx, card);
                 card = TakeDrink(ctx);
             }
 
@@ -388,7 +398,7 @@ public partial class GameService
             var card = TakeDrink(ctx);
             if (card.IsEvent)
             {
-                ctx.Table.DrinkDiscard.Push(card);   // пьянка считается выпивкой с крепостью 0
+                ShowAndDiscard(ctx, card);   // пьянка считается выпивкой с крепостью 0
                 round.AddShare(p, 0, 0);
             }
             else
@@ -485,6 +495,8 @@ public partial class GameService
 
     private PendingEvent NewCardEvent(SessionContext ctx, CharacterCard card, Player source, Player? target)
     {
+        ctx.LastPlayed = card;           // клиентам нужно показать карту, даже если на неё никто не ответил
+        ctx.LastPlayedBy = source;
         var e = PendingEvent.ForCard(ctx, card, source, target);
         e.DamageAtPlay = ctx.LastDamage;
         e.Resolve = card.Role is GambleRole.Start or GambleRole.Raise or GambleRole.Control
@@ -576,9 +588,16 @@ public partial class GameService
         }
     }
 
-    private bool HasResponse(SessionContext ctx, Player p) =>
-        p.Hand.Any(c => (c.CardType.HasFlag(CardType.Sometimes) || c.CardType.HasFlag(CardType.Always)) &&
-                        CanUse(c, ctx, p));
+    // Есть ли у игрока, что ответить, чтобы окно вообще открывалось.
+    // "Иногда" - всегда по условию карты. "Всегда" можно сыграть в любой момент и без окна (см. PlayCard),
+    // поэтому ради них окна не открываем, кроме последнего шанса.
+    private bool HasResponse(SessionContext ctx, Player p)
+    {
+        bool lastChance = ctx.Top?.Kind == PendingKind.Result;
+        return p.Hand.Any(c => CanUse(c, ctx, p) &&
+                               (c.CardType.HasFlag(CardType.Sometimes) ||
+                                (lastChance && c.CardType.HasFlag(CardType.Always))));
+    }
 
     // все спасовали: применяем событие
     private void Close(SessionContext ctx)

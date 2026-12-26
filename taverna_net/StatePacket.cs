@@ -10,11 +10,13 @@ namespace taverna_net;
 //   1       стол
 //   2       моя рука
 //   3       стек событий
+//   4       последняя сыгранная карта
+//   5       раскрытая выпивка
 //   10..13  игроки с номерами 0..3
 // Чужие карты, стопки "Выпей меня!" и порядок колод сюда не попадают вообще: про других игроков только числа.
 public static class StatePacket
 {
-    public const byte FieldTable = 1, FieldHand = 2, FieldStack = 3, FieldPlayer = 10;
+    public const byte FieldTable = 1, FieldHand = 2, FieldStack = 3, FieldLast = 4, FieldDrinks = 5, FieldPlayer = 10;
 
     public static XPacket Build(GameService svc, SessionContext ctx, int me)
     {
@@ -22,6 +24,8 @@ public static class StatePacket
         packet.SetValueRaw(FieldTable, Table(svc, ctx, me));
         packet.SetValueRaw(FieldHand, Hand(svc, ctx, ctx.Players[me]));
         packet.SetValueRaw(FieldStack, Stack(ctx));
+        packet.SetValueRaw(FieldLast, Last(ctx));
+        packet.SetValueRaw(FieldDrinks, Drinks(ctx));
 
         foreach (var p in ctx.Players)
             packet.SetValueRaw((byte)(FieldPlayer + p.Index), Player(p));
@@ -84,6 +88,25 @@ public static class StatePacket
             w.Write(index);
             w.Write(CanPlayNow(svc, ctx, me, card));
         }
+    });
+
+    // последняя сыгранная карта остаётся на столе, даже если на неё никто не ответил и она сразу разыгралась
+    private static byte[] Last(SessionContext ctx) => Make(w =>
+    {
+        var card = ctx.LastPlayed;
+        w.Write(card != null);
+        var (character, index) = card != null ? CardCatalog.IdOf(card) : ((byte)0, (byte)0);
+        w.Write(character);
+        w.Write(index);
+        w.Write((sbyte)(ctx.LastPlayedBy?.Index ?? -1));
+    });
+
+    // выпивка, раскрытая последней (вместе с прицепами), - она открыта всем
+    private static byte[] Drinks(SessionContext ctx) => Make(w =>
+    {
+        w.Write((byte)ctx.RevealedDrinks.Count);
+        foreach (var d in ctx.RevealedDrinks)
+            w.Write(CardCatalog.IdOfDrink(d));
     });
 
     private static bool CanPlayNow(GameService svc, SessionContext ctx, Player me, CharacterCard card)

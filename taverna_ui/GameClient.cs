@@ -82,6 +82,11 @@ public class GameClient
             }
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException or SocketException) { }
+        catch (Exception e)
+        {
+            // пакет пришёл, но разобрать его не вышло (например, сервер и клиент собраны из разных версий)
+            ErrorReceived?.Invoke(ErrorCode.BadPacket, $"Не удалось разобрать пакет сервера: {e.Message}. Перезапустите сервер и клиент.");
+        }
 
         Disconnected?.Invoke();
     }

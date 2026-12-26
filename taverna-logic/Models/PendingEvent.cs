@@ -86,6 +86,6 @@ public class GamblingRound
 // кто и кому только что снизил Стойкость
 public class Damage
 {
-    public required Player Attacker { get; init; }
+    public Player Attacker { get; init; }
     public List<Player> Victims { get; } = new();
 }

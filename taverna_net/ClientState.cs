@@ -35,6 +35,9 @@ public class ClientState
     public PlayerInfo?[] Players { get; private init; } = new PlayerInfo?[4];
     public List<HandCard> Hand { get; private init; } = new();
     public List<StackItem> Stack { get; private init; } = new();
+    public CharacterCard? LastPlayed { get; private set; }     // последняя сыгранная карта
+    public int LastPlayedBy { get; private set; } = -1;
+    public List<DrinkCard> RevealedDrinks { get; private init; } = new();   // выпивка, раскрытая последней
 
     public int MyIndex => Table.Me;
     public Phase Phase => Table.Phase;
@@ -85,6 +88,23 @@ public class ClientState
                 state.Stack.Add(new StackItem(kind, source, target, hasCard ? CardCatalog.Get(character, index) : null, r.ReadBoolean()));
             }
         }
+
+        if (packet.HasField(StatePacket.FieldLast))
+            using (var r = Reader(packet, StatePacket.FieldLast))
+            {
+                bool has = r.ReadBoolean();
+                byte character = r.ReadByte(), index = r.ReadByte();
+                state.LastPlayedBy = r.ReadSByte();
+                state.LastPlayed = has ? CardCatalog.Get(character, index) : null;
+            }
+
+        if (packet.HasField(StatePacket.FieldDrinks))
+            using (var r = Reader(packet, StatePacket.FieldDrinks))
+            {
+                int count = r.ReadByte();
+                for (int i = 0; i < count; i++)
+                    state.RevealedDrinks.Add(CardCatalog.GetDrink(r.ReadByte()));
+            }
 
         for (int i = 0; i < 4; i++)
         {

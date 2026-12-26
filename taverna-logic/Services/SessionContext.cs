@@ -21,5 +21,8 @@ public class SessionContext
     public GamblingRound? Gambling { get; set; }
     public Queue<Player> ForcedDrinks { get; } = new();   // кто должен вскрыть выпивку
     public Player? DrinkRoundBy { get; set; }             // карта просит: каждый вскрывает свою выпивку
+    public CharacterCard? LastPlayed { get; set; }       // последняя сыгранная карта (остаётся на столе)
+    public Player? LastPlayedBy { get; set; }
+    public List<DrinkCard> RevealedDrinks { get; } = new();   // выпивка, раскрытая последней (вместе с прицепами)
     public Damage? LastDamage { get; set; }               // кто кому только что снизил Стойкость
 }

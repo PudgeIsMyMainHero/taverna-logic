@@ -332,3 +332,7 @@ C:\University\taverna-logic\taverna_maui\obj\Debug\net10.0-ios\iossimulator-x64\
 C:\University\taverna-logic\taverna_maui\obj\Debug\net10.0-ios\iossimulator-x64\ref\taverna_maui.dll
 C:\University\taverna-logic\taverna_maui\bin\Debug\net10.0-ios\iossimulator-x64\taverna_net.dll
 C:\University\taverna-logic\taverna_maui\bin\Debug\net10.0-ios\iossimulator-x64\taverna_net.pdb
+C:\University\taverna-logic\taverna_maui\obj\Debug\net10.0-ios\iossimulator-x64\resizetizer\r\Resources\deirdre.png
+C:\University\taverna-logic\taverna_maui\obj\Debug\net10.0-ios\iossimulator-x64\resizetizer\r\Resources\zot.png
+C:\University\taverna-logic\taverna_maui\obj\Debug\net10.0-ios\iossimulator-x64\resizetizer\r\Resources\fiona.png
+C:\University\taverna-logic\taverna_maui\obj\Debug\net10.0-ios\iossimulator-x64\resizetizer\r\Resources\gerki.png

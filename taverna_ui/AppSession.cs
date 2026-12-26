@@ -13,5 +13,4 @@ public class AppSession
 
     public AppSession(Action<Action> post) => Post = post;
 
-    public void Close() => Client.Close();
 }

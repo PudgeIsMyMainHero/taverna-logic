@@ -189,7 +189,7 @@ public static partial class DataSeed
     // ---------- заказ выпивки ----------
 
     private static bool CanOrderMore(SessionContext c, Player me) =>
-        c.Phase == Phase.OrderDrink && c.CurrentPlayer == me && me.Gold > 0;
+        c.Stack.Count == 0 && c.Phase == Phase.OrderDrink && c.CurrentPlayer == me && me.Gold > 0;   // свой этап, не ответ на чужую карту
 
     // 1 золотой таверне, 2 карты выпивки выбранному игроку
     private static void OrderMore(SessionContext c, Player me, Player? target)
