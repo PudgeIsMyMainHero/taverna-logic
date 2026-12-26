@@ -18,7 +18,6 @@ public static class Wire
         await stream.FlushAsync();
     }
 
-    // ждёт целый пакет; null - другая сторона закрыла соединение
     public static async Task<XPacket?> ReadAsync(Stream stream)
     {
         var head = new byte[2];
@@ -27,7 +26,6 @@ public static class Wire
         var body = new byte[(head[0] << 8) | head[1]];
         if (!await ReadExactlyAsync(stream, body)) return null;
 
-        // мусор или чужой ключ: расшифровать не получится - считаем соединение испорченным
         try
         {
             return XPacket.Parse(XProtocolEncryptor.Decrypt(body))

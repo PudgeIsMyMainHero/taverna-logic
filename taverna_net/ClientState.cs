@@ -27,17 +27,17 @@ public class TableInfo
 public record HandCard(CharacterCard Card, bool Playable);
 public record StackItem(byte Kind, int Source, int Target, CharacterCard? Card, bool Cancelled);
 
-// То, что клиент знает об игре. Каждый пакет State создаёт новый объект целиком, старый никто не меняет.
+
 public class ClientState
 {
-    public bool Ready { get; private init; }   // false - пакет State ещё не приходил
+    public bool Ready { get; private init; }
     public TableInfo Table { get; private init; } = new();
     public PlayerInfo?[] Players { get; private init; } = new PlayerInfo?[4];
     public List<HandCard> Hand { get; private init; } = new();
     public List<StackItem> Stack { get; private init; } = new();
-    public CharacterCard? LastPlayed { get; private set; }     // последняя сыгранная карта
+    public CharacterCard? LastPlayed { get; private set; }
     public int LastPlayedBy { get; private set; } = -1;
-    public List<DrinkCard> RevealedDrinks { get; private init; } = new();   // выпивка, раскрытая последней
+    public List<DrinkCard> RevealedDrinks { get; private init; } = new();
 
     public int MyIndex => Table.Me;
     public Phase Phase => Table.Phase;

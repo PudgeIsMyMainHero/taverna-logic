@@ -20,20 +20,16 @@ public enum CommandKind : byte
 
 public enum ErrorCode : byte { BadPacket = 1, Rejected = 2, Lobby = 3 }
 
-// Команда игрока. Поля - через [XField], как в XPacketCardPlayed.
 public class XPacketCommand
 {
     [XField(1)] public byte Kind;
-    [XField(2)] public byte Hand;                  // номер карты в руке
-    [XField(3)] public byte Target = Packets.None; // номер игрока-цели
+    [XField(2)] public byte Hand;
+    [XField(3)] public byte Target = Packets.None;
 }
 
-// Сборка и разбор небольших пакетов
 public static class Packets
 {
-    public const byte None = 255;   // "нет значения" для байта
-
-    // Join: поле 1 - персонаж, поле 2 - имя
+    public const byte None = 255;
     public static XPacket Join(string name, CharacterType character)
     {
         var packet = XPacket.Create(XPacketType.Join);
@@ -45,7 +41,6 @@ public static class Packets
     public static (string Name, CharacterType Character) ParseJoin(XPacket packet) =>
         (Encoding.UTF8.GetString(packet.GetValueRaw(2)), (CharacterType)packet.GetValueRaw(1)[0]);
 
-    // Lobby: поле 1 - мой номер и "игра началась", поле 2 - персонажи, поле 3 - имена через перевод строки
     public static XPacket Lobby(int yourIndex, bool started, IReadOnlyList<(string Name, CharacterType Character)> players)
     {
         var packet = XPacket.Create(XPacketType.Lobby);

@@ -7,12 +7,11 @@ using XProtocol;
 
 namespace taverna_server;
 
-// Сервер: слушает порт, хранит подключения и одну партию (как ServerObject в примере с Metanit)
 public class ServerObject
 {
     private readonly GameService svc = new();
     private readonly List<ClientObject> clients = new();
-    private readonly SemaphoreSlim gate = new(1, 1);     // партия одна: команды обрабатываем по очереди
+    private readonly SemaphoreSlim gate = new(1, 1);
     private readonly int playersNeeded;
     private TcpListener? listener;
     private SessionContext? ctx;
@@ -21,15 +20,13 @@ public class ServerObject
 
     public ServerObject(int playersNeeded) => this.playersNeeded = playersNeeded;
 
-    // бросает исключение, если порт занят
     public void Start(int port)
     {
-        listener = new TcpListener(IPAddress.Loopback, port);   // только эта машина
+        listener = new TcpListener(IPAddress.Loopback, port); 
         listener.Start();
         Log?.Invoke($"Сервер запущен на порту {port}, ждём {playersNeeded} игроков");
     }
 
-    // ждёт подключения; каждого клиента обслуживает в отдельной задаче
     public async Task ListenAsync()
     {
         try
@@ -41,13 +38,9 @@ public class ServerObject
                 _ = Task.Run(client.ProcessAsync);
             }
         }
-        catch (Exception e) when (e is SocketException or ObjectDisposedException) { }   // сервер остановлен
-    }
-
-    public void Stop()
-    {
-        listener?.Stop();
-        foreach (var c in clients.ToList()) c.Close();
+        catch (Exception e)
+        {
+        }
     }
 
     public void Disconnect(ClientObject client)
@@ -56,7 +49,6 @@ public class ServerObject
         Log?.Invoke($"Отключился {(client.Index >= 0 ? client.Name : "гость")}");
     }
 
-    // пришёл пакет от клиента
     public async Task HandleAsync(ClientObject client, XPacket packet)
     {
         await gate.WaitAsync();
@@ -133,8 +125,7 @@ public class ServerObject
         foreach (var c in clients) await SendAsync(c, Packets.Lobby(c.Index, start, list));
         if (start) await SendStateToAllAsync();
     }
-
-    // каждому игроку - его собственный взгляд на игру
+    
     private async Task SendStateToAllAsync()
     {
         foreach (var c in clients)

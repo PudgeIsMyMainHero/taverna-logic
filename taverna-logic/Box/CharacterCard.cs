@@ -16,7 +16,7 @@ public enum CardType
 
 public enum CharacterType { Deirdre, Fiona, Zot, Gerki }
 
-// что карта меняет у того, на кого действует
+// что карта меняет
 [Flags]
 public enum Effect { Fortitude = 1, Alcohol = 2, Gold = 4, DrinkChange = 8 }
 
@@ -28,7 +28,7 @@ public class CharacterCard : Card
     public CardType CardType { get; init; }
     public CharacterType Owner { get; init; }
     public bool RequiresTarget { get; init; }
-    public bool CanTargetSelf { get; init; }      // цель может быть и сам игрок
+    public bool CanTargetSelf { get; init; }
     public Effect Affects { get; init; }
     public GambleRole Role { get; init; }
 

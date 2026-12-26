@@ -5,7 +5,6 @@ using XProtocol.Serializator;
 
 namespace taverna_server;
 
-// Принимает пакет Command от игрока и вызывает GameService. Индекс игрока берётся из соединения, а не из пакета.
 public static class CommandHandler
 {
 

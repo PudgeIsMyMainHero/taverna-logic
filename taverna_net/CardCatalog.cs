@@ -3,7 +3,7 @@ using taverna_logic.Data;
 
 namespace taverna_net;
 
-// карта по сети - это пара байт: персонаж и номер в списке DataSeed
+
 public static class CardCatalog
 {
     private static readonly Dictionary<CharacterCard, (byte, byte)> ids = new();

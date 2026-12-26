@@ -110,9 +110,6 @@ public class GameViewModel : Observable
     public string PreviewName { get => previewName; private set => Set(ref previewName, value); }
     public bool HasPreview => previewPath != "";
 
-    public RelayCommand ShowLastCommand => new(() => ShowPreview(LastCardImagePath, LastCardName));
-    public RelayCommand HidePreviewCommand => new(HidePreview);
-
     public void ShowPreview(string path, string name)
     {
         PreviewImagePath = path;

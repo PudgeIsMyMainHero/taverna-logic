@@ -5,7 +5,6 @@ using XProtocol;
 
 namespace taverna_net;
 
-// Пакет State: вся игра глазами одного игрока. Сервер собирает (Build), клиент разбирает (ClientState.Parse).
 // Поля пакета (каждое не длиннее 255 байт):
 //   1       стол
 //   2       моя рука
@@ -13,7 +12,6 @@ namespace taverna_net;
 //   4       последняя сыгранная карта
 //   5       раскрытая выпивка
 //   10..13  игроки с номерами 0..3
-// Чужие карты, стопки "Выпей меня!" и порядок колод сюда не попадают вообще: про других игроков только числа.
 public static class StatePacket
 {
     public const byte FieldTable = 1, FieldHand = 2, FieldStack = 3, FieldLast = 4, FieldDrinks = 5, FieldPlayer = 10;
@@ -101,7 +99,7 @@ public static class StatePacket
         w.Write((sbyte)(ctx.LastPlayedBy?.Index ?? -1));
     });
 
-    // выпивка, раскрытая последней (вместе с прицепами), - она открыта всем
+    // выпивка, раскрытая последней (вместе с прицепами)
     private static byte[] Drinks(SessionContext ctx) => Make(w =>
     {
         w.Write((byte)ctx.RevealedDrinks.Count);
